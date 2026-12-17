@@ -1,0 +1,123 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { db } from "@/lib/db";
+import { formatMoney } from "@/lib/money";
+import { ORDER_STATUS_LABEL, type OrderStatusValue } from "@/lib/order-status";
+import { paymentProvider } from "@/server/payments";
+import { respondToProof } from "@/server/actions/orders";
+import { WHATSAPP_NUMBER } from "@/lib/config";
+
+export const metadata: Metadata = { title: "Tu pedido", robots: { index: false } };
+export const dynamic = "force-dynamic";
+
+type Props = { params: Promise<{ number: string }>; searchParams: Promise<{ e?: string }> };
+
+export default async function OrderPage({ params, searchParams }: Props) {
+  const number = Number((await params).number);
+  const email = ((await searchParams).e ?? "").trim().toLowerCase();
+  if (!Number.isInteger(number) || number <= 0) notFound();
+
+  const order = await db.order.findUnique({ where: { number }, include: { items: { orderBy: { id: "asc" } } } });
+  // Mismo mensaje exista o no el pedido: no se revela qué números existen.
+  if (!order || order.customerEmail !== email) {
+    return (
+      <div className="mx-auto max-w-md py-10 text-center">
+        <h1 className="font-display text-2xl font-extrabold">No encontramos ese pedido</h1>
+        <p className="mt-2 text-muted">Verifica el número y el correo que usaste al comprar.</p>
+        <Link href="/seguimiento" className="btn btn-primary mt-5">Buscar de nuevo</Link>
+      </div>
+    );
+  }
+
+  const pay = paymentProvider.instructions({ number: order.number, total: order.total });
+  const personalizationLabels = new Map(
+    (await db.personalizationOption.findMany({ where: { productId: { in: order.items.map((i) => i.productId) } } })).map((o) => [`${o.productId}:${o.key}`, o]),
+  );
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div>
+        <p className="text-sm text-muted">Pedido</p>
+        <h1 className="font-display text-3xl font-extrabold">#{order.number}</h1>
+        <p className="mt-2 inline-block rounded-full bg-sun/50 px-3 py-1 text-sm font-semibold">
+          {ORDER_STATUS_LABEL[order.status as OrderStatusValue]}
+        </p>
+      </div>
+
+      {order.status === "PENDING_PAYMENT" && (
+        <section className="card border-brand/40 p-5">
+          <h2 className="font-display font-bold">{pay.title}</h2>
+          <p className="mt-1 text-lg font-semibold">Total a pagar: {formatMoney(order.total)}</p>
+          {pay.lines.map((l) => <p key={l} className="mt-1 text-sm text-muted">{l}</p>)}
+          {WHATSAPP_NUMBER && (
+            <a className="btn btn-primary mt-4" target="_blank" rel="noopener noreferrer"
+              href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hola, quiero pagar mi pedido #${order.number}`)}`}>
+              Pagar por WhatsApp
+            </a>
+          )}
+        </section>
+      )}
+
+      <section className="space-y-4">
+        {order.items.map((it) => {
+          const p = (it.personalization ?? {}) as Record<string, string>;
+          return (
+            <div key={it.id} className="card p-4">
+              <div className="flex justify-between gap-4">
+                <div>
+                  <p className="font-semibold">{it.productName} × {it.quantity}</p>
+                  {it.variantName && <p className="text-sm text-muted">{it.variantName}</p>}
+                  <ul className="mt-1 text-sm text-muted">
+                    {Object.entries(p).map(([k, v]) => {
+                      const opt = personalizationLabels.get(`${it.productId}:${k}`);
+                      return <li key={k}>{opt?.label ?? k}: {opt?.type === "IMAGE" ? "imagen adjunta" : v}</li>;
+                    })}
+                  </ul>
+                </div>
+                <p className="font-semibold">{formatMoney(it.unitPrice * it.quantity)}</p>
+              </div>
+
+              {it.proofUrl && (
+                <div className="mt-4 border-t border-line pt-4">
+                  <p className="text-sm font-semibold">Prueba de diseño</p>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={it.proofUrl} alt="Prueba de diseño" className="mt-2 max-h-72 rounded-xl border border-line" />
+                  {it.proofStatus === "PENDING" && (
+                    <div className="mt-3 space-y-3">
+                      <form action={respondToProof}>
+                        <input type="hidden" name="orderNumber" value={order.number} />
+                        <input type="hidden" name="email" value={order.customerEmail} />
+                        <input type="hidden" name="itemId" value={it.id} />
+                        <input type="hidden" name="decision" value="APPROVED" />
+                        <button className="btn btn-primary">Aprobar y producir</button>
+                      </form>
+                      <form action={respondToProof} className="space-y-2">
+                        <input type="hidden" name="orderNumber" value={order.number} />
+                        <input type="hidden" name="email" value={order.customerEmail} />
+                        <input type="hidden" name="itemId" value={it.id} />
+                        <input type="hidden" name="decision" value="CHANGES_REQUESTED" />
+                        <label htmlFor={`n-${it.id}`} className="label">¿Qué quieres cambiar?</label>
+                        <textarea id={`n-${it.id}`} name="note" required maxLength={500} rows={2} className="field" />
+                        <button className="btn btn-ghost">Pedir cambios</button>
+                      </form>
+                    </div>
+                  )}
+                  {it.proofStatus === "APPROVED" && <p className="mt-2 text-sm text-teal">✓ Aprobada</p>}
+                  {it.proofStatus === "CHANGES_REQUESTED" && <p className="mt-2 text-sm text-amber-700">Pediste cambios: {it.proofNote}</p>}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </section>
+
+      <section className="card space-y-1 p-5 text-sm">
+        <div className="flex justify-between"><span>Subtotal</span><span>{formatMoney(order.subtotal)}</span></div>
+        {order.discount > 0 && <div className="flex justify-between"><span>Descuento ({order.couponCode})</span><span>−{formatMoney(order.discount)}</span></div>}
+        <div className="flex justify-between"><span>Envío ({order.shippingZone})</span><span>{order.shippingCost === 0 ? "Gratis" : formatMoney(order.shippingCost)}</span></div>
+        <div className="flex justify-between border-t border-line pt-2 text-base font-bold"><span>Total</span><span>{formatMoney(order.total)}</span></div>
+      </section>
+    </div>
+  );
+}

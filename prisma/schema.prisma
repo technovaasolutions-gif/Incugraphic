@@ -1,0 +1,202 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum PersonalizationType {
+  TEXT
+  IMAGE
+  SELECT
+  COLOR
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID
+  IN_DESIGN
+  AWAITING_APPROVAL
+  IN_PRODUCTION
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum ProofStatus {
+  NONE
+  PENDING
+  APPROVED
+  CHANGES_REQUESTED
+}
+
+enum QuoteStatus {
+  NEW
+  QUOTED
+  CLOSED
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  name        String
+  description String    @default("")
+  imageUrl    String?
+  sortOrder   Int       @default(0)
+  products    Product[]
+}
+
+model Product {
+  id          String                  @id @default(cuid())
+  slug        String                  @unique
+  name        String
+  description String                  @default("")
+  /// Precio base en la unidad mínima de la moneda (COP no tiene decimales).
+  basePrice   Int
+  images      String[]
+  active      Boolean                 @default(true)
+  /// Productos bajo cotización (figuras): no se agregan al carrito.
+  quoteOnly   Boolean                 @default(false)
+  category    Category                @relation(fields: [categoryId], references: [id])
+  categoryId  String
+  variants    ProductVariant[]
+  options     PersonalizationOption[]
+  createdAt   DateTime                @default(now())
+
+  @@index([categoryId])
+}
+
+model ProductVariant {
+  id         String  @id @default(cuid())
+  product    Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId  String
+  name       String
+  priceDelta Int     @default(0)
+  sortOrder  Int     @default(0)
+
+  @@index([productId])
+}
+
+model PersonalizationOption {
+  id        String              @id @default(cuid())
+  product   Product             @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId String
+  /// Clave estable usada en el JSON de personalización del pedido.
+  key       String
+  label     String
+  type      PersonalizationType
+  required  Boolean             @default(false)
+  /// TEXT: { maxLength }, IMAGE: { minWidth, minHeight }, SELECT/COLOR: { choices: string[] }
+  config    Json                @default("{}")
+  sortOrder Int                 @default(0)
+
+  @@unique([productId, key])
+}
+
+model Upload {
+  id           String   @id @default(cuid())
+  storageKey   String   @unique
+  originalName String
+  mime         String
+  size         Int
+  width        Int?
+  height       Int?
+  createdAt    DateTime @default(now())
+}
+
+model Cart {
+  id        String     @id @default(cuid())
+  items     CartItem[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model CartItem {
+  id              String  @id @default(cuid())
+  cart            Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  cartId          String
+  productId       String
+  variantId       String?
+  quantity        Int
+  /// { [optionKey]: string } — para IMAGE el valor es el id del Upload.
+  personalization Json    @default("{}")
+
+  @@index([cartId])
+}
+
+model Coupon {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  percentOff  Int?
+  amountOff   Int?
+  minSubtotal Int       @default(0)
+  active      Boolean   @default(true)
+  expiresAt   DateTime?
+}
+
+model ShippingZone {
+  id            String @id @default(cuid())
+  name          String
+  price         Int
+  /// Envío gratis si el subtotal supera este monto.
+  freeOver      Int?
+  sortOrder     Int    @default(0)
+}
+
+model Order {
+  id              String      @id @default(cuid())
+  number          Int         @unique @default(autoincrement())
+  status          OrderStatus @default(PENDING_PAYMENT)
+  customerName    String
+  customerEmail   String
+  customerPhone   String
+  address         String
+  city            String
+  notes           String      @default("")
+  shippingZone    String
+  subtotal        Int
+  shippingCost    Int
+  discount        Int         @default(0)
+  total           Int
+  couponCode      String?
+  paymentProvider String
+  paymentRef      String?
+  paidAt          DateTime?
+  items           OrderItem[]
+  createdAt       DateTime    @default(now())
+
+  @@index([customerEmail])
+  @@index([status])
+}
+
+model OrderItem {
+  id              String      @id @default(cuid())
+  order           Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId         String
+  productId       String
+  productName     String
+  variantName     String?
+  unitPrice       Int
+  quantity        Int
+  personalization Json        @default("{}")
+  proofUrl        String?
+  proofStatus     ProofStatus @default(NONE)
+  proofNote       String      @default("")
+
+  @@index([orderId])
+}
+
+model QuoteRequest {
+  id          String      @id @default(cuid())
+  name        String
+  email       String
+  phone       String
+  description String
+  uploadIds   String[]
+  productId   String?
+  status      QuoteStatus @default(NEW)
+  response    String      @default("")
+  createdAt   DateTime    @default(now())
+}

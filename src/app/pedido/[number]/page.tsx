@@ -6,16 +6,19 @@ import { formatMoney } from "@/lib/money";
 import { ORDER_STATUS_LABEL, type OrderStatusValue } from "@/lib/order-status";
 import { paymentProvider } from "@/server/payments";
 import { respondToProof } from "@/server/actions/orders";
+import { startCardPayment } from "@/server/actions/payments";
+import { isStripeConfigured } from "@/server/stripe";
 import { WHATSAPP_NUMBER } from "@/lib/config";
 
 export const metadata: Metadata = { title: "Tu pedido", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ number: string }>; searchParams: Promise<{ e?: string }> };
+type Props = { params: Promise<{ number: string }>; searchParams: Promise<{ e?: string; pago?: string }> };
 
 export default async function OrderPage({ params, searchParams }: Props) {
   const number = Number((await params).number);
-  const email = ((await searchParams).e ?? "").trim().toLowerCase();
+  const sp = await searchParams;
+  const email = (sp.e ?? "").trim().toLowerCase();
   if (!Number.isInteger(number) || number <= 0) notFound();
 
   const order = await db.order.findUnique({ where: { number }, include: { items: { orderBy: { id: "asc" } } } });
@@ -45,13 +48,33 @@ export default async function OrderPage({ params, searchParams }: Props) {
         </p>
       </div>
 
+      {sp.pago === "ok" && order.status === "PENDING_PAYMENT" && (
+        <p className="card border-teal/50 p-4 text-sm" role="status">
+          Recibimos tu pago y lo estamos confirmando. Esta página se actualiza al recargarla en unos segundos.
+        </p>
+      )}
+      {sp.pago === "cancelado" && order.status === "PENDING_PAYMENT" && (
+        <p className="card border-amber-400 p-4 text-sm" role="status">Cancelaste el pago. Puedes intentarlo de nuevo cuando quieras.</p>
+      )}
+      {sp.pago === "error" && order.status === "PENDING_PAYMENT" && (
+        <p className="err" role="alert">No pudimos iniciar el pago con tarjeta. Intenta de nuevo o paga por transferencia.</p>
+      )}
+
       {order.status === "PENDING_PAYMENT" && (
         <section className="card border-brand/40 p-5">
           <h2 className="font-display font-bold">{pay.title}</h2>
           <p className="mt-1 text-lg font-semibold">Total a pagar: {formatMoney(order.total)}</p>
+          {isStripeConfigured() && (
+            <form action={startCardPayment} className="mt-3">
+              <input type="hidden" name="orderNumber" value={order.number} />
+              <input type="hidden" name="email" value={order.customerEmail} />
+              <button className="btn btn-primary">Pagar con tarjeta</button>
+            </form>
+          )}
+          <p className="mt-4 text-sm font-semibold">{isStripeConfigured() ? "O paga por transferencia" : "Instrucciones de pago"}</p>
           {pay.lines.map((l) => <p key={l} className="mt-1 text-sm text-muted">{l}</p>)}
           {WHATSAPP_NUMBER && (
-            <a className="btn btn-primary mt-4" target="_blank" rel="noopener noreferrer"
+            <a className="btn btn-ghost mt-3" target="_blank" rel="noopener noreferrer"
               href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hola, quiero pagar mi pedido #${order.number}`)}`}>
               Pagar por WhatsApp
             </a>

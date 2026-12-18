@@ -41,6 +41,15 @@ Con `STRIPE_SECRET_KEY` definida, la página del pedido ofrece **Pagar con tarje
 
 El pedido sólo pasa a *Pagado* por el **webhook** (firma verificada, monto y moneda comparados con el pedido, idempotente). La redirección de vuelta del navegador nunca marca nada como pagado. El monto se calcula siempre en el servidor; para COP se envía en centavos (×100) y para monedas sin decimales (JPY, CLP…) tal cual. Respeta los importes mínimos de Stripe para tu moneda.
 
+## Apariencia
+
+Diseño en blanco y negro (tokens en `src/app/globals.css`, tipografía Poppins autoalojada con `@fontsource`). La portada sigue una estructura de tienda clásica: barra de anuncio, cabecera con buscador, logo centrado y carrito con monto, menú con desplegables por categoría, banner, carruseles de **Ofertas**, **Categorías** y **Productos destacados**, beneficios y pie de página.
+
+- Ofertas: el campo *Precio anterior* del producto (panel admin) activa la insignia de descuento y el precio tachado.
+- Los textos del banner están en `src/components/HeroSlider.tsx`; el mensaje de la barra superior en `NEXT_PUBLIC_ANNOUNCEMENT`.
+- Datos de contacto y redes (`NEXT_PUBLIC_WHATSAPP_NUMBER`, `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_INSTAGRAM_URL`, `NEXT_PUBLIC_FACEBOOK_URL`) sólo se muestran si se definen.
+- Aún no hay fotos reales de producto: se muestran marcadores en escala de grises hasta que se suban imágenes.
+
 ## Estructura
 
 - `src/lib/` lógica pura y testeada (precios, validación de personalización, estados, sesión).

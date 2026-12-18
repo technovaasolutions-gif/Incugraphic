@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { discountPercent } from "@/lib/pricing";
 import { ProductCard } from "@/components/ProductCard";
 
 export const metadata: Metadata = { title: "Catálogo" };
 export const dynamic = "force-dynamic";
 
-export default async function Catalog({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const q = ((await searchParams).q ?? "").trim().slice(0, 60);
-  const [categories, products] = await Promise.all([
+export default async function Catalog({ searchParams }: { searchParams: Promise<{ q?: string; ofertas?: string }> }) {
+  const sp = await searchParams;
+  const q = (sp.q ?? "").trim().slice(0, 60);
+  const onlyOffers = sp.ofertas === "1";
+  const [categories, all] = await Promise.all([
     db.category.findMany({ orderBy: { sortOrder: "asc" } }),
     db.product.findMany({
       where: { active: true, ...(q ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { description: { contains: q, mode: "insensitive" } }] } : {}) },
@@ -16,10 +19,11 @@ export default async function Catalog({ searchParams }: { searchParams: Promise<
       orderBy: { createdAt: "asc" },
     }),
   ]);
+  const products = onlyOffers ? all.filter((p) => discountPercent(p.basePrice, p.compareAtPrice) > 0) : all;
 
   return (
     <div>
-      <h1 className="font-display text-3xl font-extrabold">Catálogo</h1>
+      <h1 className="font-display text-3xl font-extrabold">{onlyOffers ? "Ofertas" : "Catálogo"}</h1>
       <form action="/catalogo" className="mt-4 flex max-w-md gap-2" role="search">
         <label htmlFor="q" className="sr-only">Buscar productos</label>
         <input id="q" name="q" defaultValue={q} placeholder="Buscar: taza, agenda, llavero…" className="field" />
@@ -35,7 +39,7 @@ export default async function Catalog({ searchParams }: { searchParams: Promise<
       ) : (
         <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {products.map((p) => (
-            <ProductCard key={p.id} slug={p.slug} name={p.name} basePrice={p.basePrice} quoteOnly={p.quoteOnly}
+            <ProductCard key={p.id} slug={p.slug} name={p.name} basePrice={p.basePrice} compareAtPrice={p.compareAtPrice} quoteOnly={p.quoteOnly}
               image={p.images[0] ?? null} categorySlug={p.category.slug} />
           ))}
         </div>

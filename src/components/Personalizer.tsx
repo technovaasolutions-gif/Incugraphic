@@ -55,7 +55,7 @@ export function Personalizer({ productId, categorySlug, basePrice, variants, opt
   const previewImage = imageOpt ? uploads[imageOpt.key] : undefined;
   const inkColor = useMemo(() => {
     const c = options.find((o) => o.type === "COLOR");
-    return c && values[c.key] ? values[c.key] : "#1f1a2e";
+    return c && values[c.key] ? values[c.key] : "#0a0a0a";
   }, [options, values]);
 
   return (
@@ -124,7 +124,7 @@ export function Personalizer({ productId, categorySlug, basePrice, variants, opt
                     {choices.map((c) => <option key={c}>{c}</option>)}
                   </select>
                 ) : (
-                  <input id={id} name={id} type="color" value={values[o.key] || "#1f1a2e"} onChange={(e) => set(o.key, e.target.value)} className="h-10 w-20 rounded border border-line" />
+                  <input id={id} name={id} type="color" value={values[o.key] || "#0a0a0a"} onChange={(e) => set(o.key, e.target.value)} className="h-10 w-20 rounded border border-line" />
                 )
               )}
               {o.type === "IMAGE" && (
@@ -139,7 +139,7 @@ export function Personalizer({ productId, categorySlug, basePrice, variants, opt
                     const minH = Number(o.config.minHeight) || 0;
                     const low = u.width < minW || u.height < minH;
                     return (
-                      <p className={`mt-1 text-sm ${low ? "text-amber-700" : "text-teal"}`} role="status">
+                      <p className={`mt-1 text-sm ${low ? "text-ink font-medium" : "text-teal"}`} role="status">
                         {low ? `⚠ ${u.width}×${u.height}px: recomendamos al menos ${minW}×${minH}px para que no se vea pixelada.` : `✓ ${u.width}×${u.height}px, buena calidad.`}
                       </p>
                     );

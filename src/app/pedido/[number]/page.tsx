@@ -54,7 +54,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
         </p>
       )}
       {sp.pago === "cancelado" && order.status === "PENDING_PAYMENT" && (
-        <p className="card border-amber-400 p-4 text-sm" role="status">Cancelaste el pago. Puedes intentarlo de nuevo cuando quieras.</p>
+        <p className="card border-ink p-4 text-sm" role="status">Cancelaste el pago. Puedes intentarlo de nuevo cuando quieras.</p>
       )}
       {sp.pago === "error" && order.status === "PENDING_PAYMENT" && (
         <p className="err" role="alert">No pudimos iniciar el pago con tarjeta. Intenta de nuevo o paga por transferencia.</p>
@@ -127,7 +127,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
                     </div>
                   )}
                   {it.proofStatus === "APPROVED" && <p className="mt-2 text-sm text-teal">✓ Aprobada</p>}
-                  {it.proofStatus === "CHANGES_REQUESTED" && <p className="mt-2 text-sm text-amber-700">Pediste cambios: {it.proofNote}</p>}
+                  {it.proofStatus === "CHANGES_REQUESTED" && <p className="mt-2 text-sm text-ink font-medium">Pediste cambios: {it.proofNote}</p>}
                 </div>
               )}
             </div>

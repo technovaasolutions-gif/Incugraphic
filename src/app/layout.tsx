@@ -1,4 +1,9 @@
 import type { Metadata } from "next";
+import "@fontsource/poppins/latin-400.css";
+import "@fontsource/poppins/latin-500.css";
+import "@fontsource/poppins/latin-600.css";
+import "@fontsource/poppins/latin-700.css";
+import "@fontsource/poppins/latin-800.css";
 import "./globals.css";
 import { SITE_NAME, SITE_URL } from "@/lib/config";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -16,7 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="es">
       <body className="min-h-screen antialiased">
         <SiteHeader />
-        <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
+        <main className="mx-auto max-w-6xl px-4 py-8" id="contenido">{children}</main>
         <SiteFooter />
       </body>
     </html>

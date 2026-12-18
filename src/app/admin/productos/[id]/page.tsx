@@ -29,6 +29,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
         <div><label className="label" htmlFor="slug">Slug (URL)</label><input id="slug" name="slug" required defaultValue={product?.slug} className="field" /></div>
         <div className="sm:col-span-2"><label className="label" htmlFor="description">Descripción</label><textarea id="description" name="description" rows={4} defaultValue={product?.description} className="field" /></div>
         <div><label className="label" htmlFor="basePrice">Precio base</label><input id="basePrice" name="basePrice" type="number" min={0} required defaultValue={product?.basePrice ?? 0} className="field" /></div>
+        <div><label className="label" htmlFor="compareAtPrice">Precio anterior (oferta, opcional)</label><input id="compareAtPrice" name="compareAtPrice" type="number" min={0} defaultValue={product?.compareAtPrice ?? ""} className="field" /></div>
         <div>
           <label className="label" htmlFor="categoryId">Categoría</label>
           <select id="categoryId" name="categoryId" defaultValue={product?.categoryId} className="field" required>

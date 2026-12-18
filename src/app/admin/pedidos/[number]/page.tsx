@@ -72,7 +72,7 @@ export default async function AdminOrder({ params }: { params: Promise<{ number:
               </ul>
               <div className="mt-3 border-t border-line pt-3 text-sm">
                 <p><b>Prueba:</b> {it.proofStatus === "NONE" ? "sin enviar" : it.proofStatus === "PENDING" ? "esperando respuesta del cliente" : it.proofStatus === "APPROVED" ? "aprobada" : "cambios solicitados"}</p>
-                {it.proofStatus === "CHANGES_REQUESTED" && <p className="mt-1 text-amber-700">Cliente: {it.proofNote}</p>}
+                {it.proofStatus === "CHANGES_REQUESTED" && <p className="mt-1 text-ink font-medium">Cliente: {it.proofNote}</p>}
                 {it.proofUrl && <a href={it.proofUrl} target="_blank" rel="noopener noreferrer" className="text-brand-dark underline">Ver prueba enviada</a>}
                 {(order.status === "IN_DESIGN" || order.status === "AWAITING_APPROVAL") && it.proofStatus !== "APPROVED" && <ProofUploader itemId={it.id} />}
               </div>

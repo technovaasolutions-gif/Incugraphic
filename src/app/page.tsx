@@ -1,73 +1,72 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { discountPercent } from "@/lib/pricing";
+import { Carousel } from "@/components/Carousel";
+import { HeroSlider } from "@/components/HeroSlider";
 import { Placeholder } from "@/components/Placeholder";
 import { ProductCard } from "@/components/ProductCard";
 
 export const dynamic = "force-dynamic";
 
+function Title({ id, children }: { id: string; children: React.ReactNode }) {
+  return (
+    <div className="mb-8">
+      <h2 id={id} className="section-title">{children}</h2>
+      <div aria-hidden className="mx-auto mt-3 h-1 w-14 bg-ink" />
+    </div>
+  );
+}
+
 export default async function Home() {
-  const [categories, featured] = await Promise.all([
+  const [categories, products] = await Promise.all([
     db.category.findMany({ orderBy: { sortOrder: "asc" } }),
-    db.product.findMany({ where: { active: true }, include: { category: true }, orderBy: { createdAt: "asc" }, take: 8 }),
+    db.product.findMany({ where: { active: true }, include: { category: true }, orderBy: { createdAt: "asc" } }),
   ]);
+  const offers = products.filter((p) => discountPercent(p.basePrice, p.compareAtPrice) > 0);
+  const featured = products.filter((p) => !offers.includes(p));
+
+  const card = (p: (typeof products)[number]) => (
+    <ProductCard slug={p.slug} name={p.name} basePrice={p.basePrice} compareAtPrice={p.compareAtPrice}
+      quoteOnly={p.quoteOnly} image={p.images[0] ?? null} categorySlug={p.category.slug} />
+  );
 
   return (
-    <div className="space-y-16">
-      <section className="grid items-center gap-8 rounded-3xl bg-gradient-to-br from-sun/50 via-orange-100 to-pink-100 p-8 sm:p-14 md:grid-cols-2">
-        <div>
-          <p className="text-sm font-semibold tracking-wide text-brand-dark uppercase">Hecho a tu medida</p>
-          <h1 className="font-display mt-2 text-4xl leading-tight font-extrabold sm:text-5xl">
-            Dale tu estilo a cada detalle
-          </h1>
-          <p className="mt-4 max-w-md text-lg text-ink/80">
-            Personaliza agendas, llaveros, vasos y tazas con tu nombre, tu logo o tu foto. Aprueba la prueba de diseño antes de que lo produzcamos.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/catalogo" className="btn btn-primary">Ver catálogo</Link>
-            <Link href="/cotizar" className="btn btn-ghost">Cotizar una figura</Link>
-          </div>
-        </div>
-        <div className="grid grid-cols-3 gap-3" aria-hidden>
-          {["agendas", "tazas", "llaveros", "vasos", "figuras"].map((c) => (
-            <Placeholder key={c} category={c} className="aspect-square rounded-2xl text-5xl shadow-sm" />
-          ))}
-        </div>
-      </section>
+    <div className="-my-8">
+      {/* El banner ocupa todo el ancho de la ventana, fuera del contenedor de 6xl */}
+      <div className="relative left-1/2 w-screen -translate-x-1/2">
+        <HeroSlider />
+      </div>
 
-      <section aria-labelledby="cats">
-        <h2 id="cats" className="font-display text-2xl font-bold">Compra por categoría</h2>
-        <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+      {offers.length > 0 && (
+        <section aria-labelledby="ofertas" className="pt-16">
+          <Title id="ofertas">Ofertas</Title>
+          <Carousel label="Ofertas">{offers.map((p) => <div key={p.id} className="h-full">{card(p)}</div>)}</Carousel>
+        </section>
+      )}
+
+      <section aria-labelledby="categorias" className="pt-16">
+        <Title id="categorias">Categorías</Title>
+        <Carousel label="Categorías">
           {categories.map((c) => (
-            <Link key={c.id} href={`/categoria/${c.slug}`} className="card overflow-hidden text-center transition-shadow hover:shadow-lg">
-              <Placeholder category={c.slug} className="aspect-[4/3] w-full" />
-              <p className="p-3 font-semibold">{c.name}</p>
+            <Link key={c.id} href={`/categoria/${c.slug}`} className="group block text-center">
+              <div className="overflow-hidden rounded-xl border border-line">
+                <Placeholder category={c.slug} className="aspect-square w-full transition-transform duration-300 group-hover:scale-105" />
+              </div>
+              <p className="mt-3 text-sm font-bold tracking-wider uppercase group-hover:underline">{c.name}</p>
             </Link>
           ))}
+        </Carousel>
+        <div className="mt-8 flex justify-center">
+          <Link href="/catalogo" className="btn btn-primary">Ver todos los productos</Link>
         </div>
       </section>
 
-      <section aria-labelledby="feat">
-        <h2 id="feat" className="font-display text-2xl font-bold">Lo más pedido</h2>
-        <div className="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {featured.map((p) => (
-            <ProductCard key={p.id} slug={p.slug} name={p.name} basePrice={p.basePrice} quoteOnly={p.quoteOnly}
-              image={p.images[0] ?? null} categorySlug={p.category.slug} />
-          ))}
-        </div>
-      </section>
-
-      <section className="grid gap-6 rounded-3xl bg-white p-8 sm:grid-cols-3">
-        {[
-          ["1. Elige y personaliza", "Escribe tu texto, sube tu imagen y mira una vista previa."],
-          ["2. Aprueba la prueba", "Te enviamos el diseño final. Sólo producimos cuando lo apruebas."],
-          ["3. Recíbelo en casa", "Producimos con cuidado y lo enviamos a tu ciudad."],
-        ].map(([t, d]) => (
-          <div key={t}>
-            <h3 className="font-display font-bold">{t}</h3>
-            <p className="mt-1 text-sm text-muted">{d}</p>
-          </div>
-        ))}
-      </section>
+      {featured.length > 0 && (
+        <section aria-labelledby="destacados" className="pt-16">
+          <Title id="destacados">Productos destacados</Title>
+          <Carousel label="Productos destacados">{featured.map((p) => <div key={p.id} className="h-full">{card(p)}</div>)}</Carousel>
+        </section>
+      )}
     </div>
   );
 }

@@ -95,6 +95,17 @@ async function main() {
     });
   }
 
+  // Precios anteriores (ofertas). Se aplican también si el producto ya existía.
+  const compareAt: Record<string, number> = {
+    "agenda-ejecutiva-2027": 55000,
+    "llavero-acrilico": 10000,
+    "vaso-termico": 45000,
+    "taza-ceramica": 26000,
+  };
+  for (const [slug, compareAtPrice] of Object.entries(compareAt)) {
+    await db.product.updateMany({ where: { slug }, data: { compareAtPrice } });
+  }
+
   const zones = [
     { id: "zona-local", name: "Ciudad principal (1-2 días)", price: 7000, freeOver: 120000, sortOrder: 1 },
     { id: "zona-nacional", name: "Resto del país (3-5 días)", price: 14000, freeOver: 200000, sortOrder: 2 },

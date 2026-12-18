@@ -55,6 +55,8 @@ model Product {
   description String                  @default("")
   /// Precio base en la unidad mínima de la moneda (COP no tiene decimales).
   basePrice   Int
+  /// Precio anterior (tachado). Si es mayor que basePrice, el producto aparece en "Ofertas".
+  compareAtPrice Int?
   images      String[]
   active      Boolean                 @default(true)
   /// Productos bajo cotización (figuras): no se agregan al carrito.

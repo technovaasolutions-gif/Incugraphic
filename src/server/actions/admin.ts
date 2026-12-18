@@ -69,6 +69,7 @@ const productSchema = z.object({
   slug: z.string().trim().toLowerCase().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Slug inválido"),
   description: z.string().trim().max(4000),
   basePrice: z.coerce.number().int().min(0).max(100_000_000),
+  compareAtPrice: z.coerce.number().int().min(0).max(100_000_000).optional(),
   categoryId: z.string().min(1),
   active: z.boolean(),
   quoteOnly: z.boolean(),
@@ -83,14 +84,15 @@ export async function saveProduct(formData: FormData) {
     slug: formData.get("slug"),
     description: formData.get("description") ?? "",
     basePrice: formData.get("basePrice"),
+    compareAtPrice: formData.get("compareAtPrice") || undefined,
     categoryId: formData.get("categoryId"),
     active: formData.get("active") === "on",
     quoteOnly: formData.get("quoteOnly") === "on",
     image: formData.get("image") ?? "",
   });
   if (!parsed.success) redirect("/admin/productos?error=datos");
-  const { id, image, ...rest } = parsed.data;
-  const data = { ...rest, images: image ? [image] : [] };
+  const { id, image, compareAtPrice, ...rest } = parsed.data;
+  const data = { ...rest, compareAtPrice: compareAtPrice && compareAtPrice > rest.basePrice ? compareAtPrice : null, images: image ? [image] : [] };
   const saved = id
     ? await db.product.update({ where: { id }, data })
     : await db.product.create({ data });

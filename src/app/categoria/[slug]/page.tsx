@@ -29,7 +29,7 @@ export default async function CategoryPage({ params }: Props) {
       ) : (
         <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {category.products.map((p) => (
-            <ProductCard key={p.id} slug={p.slug} name={p.name} basePrice={p.basePrice} quoteOnly={p.quoteOnly}
+            <ProductCard key={p.id} slug={p.slug} name={p.name} basePrice={p.basePrice} compareAtPrice={p.compareAtPrice} quoteOnly={p.quoteOnly}
               image={p.images[0] ?? null} categorySlug={category.slug} />
           ))}
         </div>

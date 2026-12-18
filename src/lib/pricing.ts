@@ -37,3 +37,9 @@ export function orderTotals(lines: PricedLine[], coupon: CouponInput | null, zon
   const shipping = shippingCost(zone, subtotal - discount);
   return { subtotal, discount, shipping, total: subtotal - discount + shipping };
 }
+
+/** Porcentaje de descuento entero entre el precio anterior y el actual; 0 si no hay oferta. */
+export function discountPercent(basePrice: number, compareAtPrice: number | null | undefined): number {
+  if (!compareAtPrice || compareAtPrice <= basePrice) return 0;
+  return Math.round((1 - basePrice / compareAtPrice) * 100);
+}

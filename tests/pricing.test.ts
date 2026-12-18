@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { couponDiscount, orderTotals, shippingCost, subtotalOf } from "@/lib/pricing";
+import { couponDiscount, discountPercent, orderTotals, shippingCost, subtotalOf } from "@/lib/pricing";
 
 const coupon = (over = {}) => ({
   percentOff: null, amountOff: null, minSubtotal: 0, active: true, expiresAt: null, ...over,
@@ -39,5 +39,18 @@ describe("pricing", () => {
       { price: 9000, freeOver: 100000 },
     );
     expect(t).toEqual({ subtotal: 60000, discount: 6000, shipping: 9000, total: 63000 });
+  });
+});
+
+describe("discountPercent", () => {
+  it("calcula el porcentaje redondeado", () => {
+    expect(discountPercent(38000, 45000)).toBe(16);
+    expect(discountPercent(8000, 10000)).toBe(20);
+  });
+  it("es 0 sin precio anterior o si no es mayor al actual", () => {
+    expect(discountPercent(8000, null)).toBe(0);
+    expect(discountPercent(8000, undefined)).toBe(0);
+    expect(discountPercent(8000, 8000)).toBe(0);
+    expect(discountPercent(8000, 5000)).toBe(0);
   });
 });

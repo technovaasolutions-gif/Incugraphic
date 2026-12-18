@@ -45,6 +45,10 @@ La tienda usa **MySQL** (incluido en el plan) y un servidor Node.js (`Node.js We
 
 Límites a tener en cuenta del plan: 5 sitios Node.js, memoria y procesos compartidos con el resto del hosting, y las peticiones se cortan a los 120 s. La tienda no usa WebSockets ni procesos en segundo plano. Verifica los números vigentes de tu plan en hPanel.
 
+### Diagnóstico
+
+Abre `https://TU-DOMINIO/api/health`: muestra si la base de datos responde, cuántas categorías y productos hay y si faltan variables (`SESSION_SECRET` de 32+ caracteres, `ADMIN_PASSWORD`…), sin revelar ningún valor secreto. Responde 200 si todo está bien y 503 si hay algo que revisar. Si el login muestra «La tienda no está bien configurada», es casi seguro `SESSION_SECRET`.
+
 ## Pagos con Stripe
 
 Con `STRIPE_SECRET_KEY` definida, la página del pedido ofrece **Pagar con tarjeta** (Stripe Checkout alojado). Sin ella sólo está el pago manual (transferencia / WhatsApp, el admin marca "Pagado").

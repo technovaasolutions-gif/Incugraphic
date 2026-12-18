@@ -16,7 +16,14 @@ export type LoginState = { error?: string } | null;
 export async function adminLogin(_prev: LoginState, formData: FormData): Promise<LoginState> {
   if (!allow("admin-login", 8, 15 * 60_000)) return { error: "Demasiados intentos. Espera unos minutos." };
   if (!passwordMatches(String(formData.get("password") ?? ""))) return { error: "Contraseña incorrecta" };
-  (await cookies()).set(ADMIN_COOKIE, createAdminToken(), {
+  let token: string;
+  try {
+    token = createAdminToken();
+  } catch {
+    // Falta o es muy corto SESSION_SECRET: se explica en vez de mostrar un error genérico.
+    return { error: "La tienda no está bien configurada: define la variable SESSION_SECRET (mínimo 32 caracteres) y vuelve a desplegar." };
+  }
+  (await cookies()).set(ADMIN_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",

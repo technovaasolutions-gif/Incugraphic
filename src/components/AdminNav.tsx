@@ -7,6 +7,7 @@ export function AdminNav() {
       <Link href="/admin" className="hover:text-brand">Pedidos</Link>
       <Link href="/admin/productos" className="hover:text-brand">Productos</Link>
       <Link href="/admin/cotizaciones" className="hover:text-brand">Cotizaciones</Link>
+      <Link href="/admin/configuracion" className="hover:text-brand">Configuración</Link>
       <form action={adminLogout} className="ml-auto"><button className="text-muted underline">Salir</button></form>
     </nav>
   );

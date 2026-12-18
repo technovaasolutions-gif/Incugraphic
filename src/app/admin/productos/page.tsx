@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
 import { requireAdmin } from "@/server/admin-auth";
 import { AdminNav } from "@/components/AdminNav";
+import { EmptyCatalogNotice } from "@/components/EmptyCatalogNotice";
 
 export const metadata: Metadata = { title: "Productos", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -14,6 +15,7 @@ export default async function AdminProducts() {
   return (
     <div>
       <AdminNav />
+      <EmptyCatalogNotice />
       <div className="flex items-center justify-between">
         <h1 className="font-display text-2xl font-extrabold">Productos</h1>
         <Link href="/admin/productos/nuevo" className="btn btn-primary">Nuevo producto</Link>

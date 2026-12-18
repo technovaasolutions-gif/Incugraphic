@@ -5,6 +5,7 @@ import { formatMoney } from "@/lib/money";
 import { ORDER_STATUSES, ORDER_STATUS_LABEL, type OrderStatusValue } from "@/lib/order-status";
 import { requireAdmin } from "@/server/admin-auth";
 import { AdminNav } from "@/components/AdminNav";
+import { EmptyCatalogNotice } from "@/components/EmptyCatalogNotice";
 
 export const metadata: Metadata = { title: "Pedidos", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -23,6 +24,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
   return (
     <div>
       <AdminNav />
+      <EmptyCatalogNotice />
       <h1 className="font-display text-2xl font-extrabold">Pedidos</h1>
       <div className="mt-3 flex flex-wrap gap-2 text-sm">
         <Link href="/admin" className={`btn btn-ghost !px-3 !py-1 ${!status ? "!border-ink" : ""}`}>Todos</Link>
@@ -34,7 +36,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
       </div>
       <div className="mt-4 overflow-x-auto">
         <table className="w-full min-w-[640px] text-left text-sm">
-          <thead className="text-muted"><tr><th className="py-2">#</th><th>Cliente</th><th>Estado</th><th>Ítems</th><th className="text-right">Total</th><th>Fecha</th></tr></thead>
+          <thead className="text-muted"><tr><th className="py-2">#</th><th>Cliente</th><th>Estado</th><th>Ítems</th><th className="text-right">Total</th><th className="pl-6">Fecha</th></tr></thead>
           <tbody>
             {orders.map((o) => (
               <tr key={o.id} className="border-t border-line">
@@ -43,7 +45,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
                 <td>{ORDER_STATUS_LABEL[o.status as OrderStatusValue]}</td>
                 <td>{o._count.items}</td>
                 <td className="text-right">{formatMoney(o.total)}</td>
-                <td>{o.createdAt.toLocaleDateString("es-CL")}</td>
+                <td className="pl-6">{o.createdAt.toLocaleDateString("es-CL")}</td>
               </tr>
             ))}
           </tbody>

@@ -7,6 +7,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { allow } from "@/server/rate-limit";
 import { requireAdmin } from "@/server/admin-auth";
+import { seedCatalog } from "@/server/seed-catalog";
 import { canTransition, ORDER_STATUSES, type OrderStatusValue } from "@/lib/order-status";
 import { ADMIN_COOKIE, ADMIN_TTL_SECONDS, createAdminToken, passwordMatches } from "@/lib/session";
 
@@ -174,4 +175,133 @@ export async function updateQuote(formData: FormData) {
   if (!parsed.success) return;
   await db.quoteRequest.update({ where: { id: parsed.data.id }, data: { status: parsed.data.status, response: parsed.data.response } });
   revalidatePath("/admin/cotizaciones");
+}
+
+// ───────────── Configuración: catálogo de ejemplo, categorías, envíos y cupones ─────────────
+
+const CONFIG = "/admin/configuracion";
+const go = (kind: "ok" | "error", code: string): never => redirect(`${CONFIG}?${kind}=${code}`);
+
+/** Carga categorías, productos, zonas de envío y un cupón de ejemplo. Sólo si la tienda está vacía. */
+export async function loadSampleCatalog() {
+  await requireAdmin();
+  const [categories, products] = await Promise.all([db.category.count(), db.product.count()]);
+  if (categories > 0 || products > 0) go("error", "no-vacia");
+  await seedCatalog(db);
+  revalidatePath("/", "layout");
+  go("ok", "catalogo");
+}
+
+const categorySchema = z.object({
+  id: z.string().optional(),
+  name: z.string().trim().min(2).max(80),
+  slug: z.string().trim().toLowerCase().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
+  description: z.string().trim().max(190),
+  sortOrder: z.coerce.number().int().min(0).max(1000),
+});
+
+export async function saveCategory(formData: FormData) {
+  await requireAdmin();
+  const parsed = categorySchema.safeParse({
+    id: formData.get("id") || undefined,
+    name: formData.get("name"),
+    slug: formData.get("slug"),
+    description: formData.get("description") ?? "",
+    sortOrder: formData.get("sortOrder") || 0,
+  });
+  if (!parsed.success) go("error", "categoria-datos");
+  const { id, ...data } = parsed.data!;
+  try {
+    if (id) await db.category.update({ where: { id }, data });
+    else await db.category.create({ data });
+  } catch {
+    go("error", "categoria-repetida"); // slug duplicado
+  }
+  revalidatePath("/", "layout");
+  go("ok", "categoria");
+}
+
+export async function deleteCategory(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  if ((await db.product.count({ where: { categoryId: id } })) > 0) go("error", "categoria-con-productos");
+  await db.category.delete({ where: { id } }).catch(() => null);
+  revalidatePath("/", "layout");
+  go("ok", "categoria");
+}
+
+const zoneSchema = z.object({
+  id: z.string().optional(),
+  name: z.string().trim().min(2).max(120),
+  price: z.coerce.number().int().min(0).max(10_000_000),
+  freeOver: z.coerce.number().int().min(1).max(100_000_000).optional(),
+  sortOrder: z.coerce.number().int().min(0).max(1000),
+});
+
+export async function saveZone(formData: FormData) {
+  await requireAdmin();
+  const parsed = zoneSchema.safeParse({
+    id: formData.get("id") || undefined,
+    name: formData.get("name"),
+    price: formData.get("price"),
+    freeOver: formData.get("freeOver") || undefined,
+    sortOrder: formData.get("sortOrder") || 0,
+  });
+  if (!parsed.success) go("error", "envio-datos");
+  const { id, freeOver, ...rest } = parsed.data!;
+  const data = { ...rest, freeOver: freeOver ?? null };
+  if (id) await db.shippingZone.update({ where: { id }, data }).catch(() => null);
+  else await db.shippingZone.create({ data });
+  go("ok", "envio");
+}
+
+export async function deleteZone(formData: FormData) {
+  await requireAdmin();
+  // Los pedidos guardan el nombre de la zona, no una referencia: se puede borrar sin afectar el historial.
+  await db.shippingZone.delete({ where: { id: String(formData.get("id") ?? "") } }).catch(() => null);
+  go("ok", "envio");
+}
+
+const couponSchema = z.object({
+  id: z.string().optional(),
+  code: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,40}$/),
+  kind: z.enum(["percent", "amount"]),
+  value: z.coerce.number().int().min(1).max(100_000_000),
+  minSubtotal: z.coerce.number().int().min(0).max(100_000_000),
+  active: z.boolean(),
+  expiresAt: z.string().optional(),
+});
+
+export async function saveCoupon(formData: FormData) {
+  await requireAdmin();
+  const parsed = couponSchema.safeParse({
+    id: formData.get("id") || undefined,
+    code: formData.get("code"),
+    kind: formData.get("kind"),
+    value: formData.get("value"),
+    minSubtotal: formData.get("minSubtotal") || 0,
+    active: formData.get("active") === "on",
+    expiresAt: formData.get("expiresAt") || undefined,
+  });
+  if (!parsed.success || (parsed.data.kind === "percent" && parsed.data.value > 100)) go("error", "cupon-datos");
+  const { id, kind, value, expiresAt, ...rest } = parsed.data!;
+  const data = {
+    ...rest,
+    percentOff: kind === "percent" ? value : null,
+    amountOff: kind === "amount" ? value : null,
+    expiresAt: expiresAt ? new Date(`${expiresAt}T23:59:59`) : null,
+  };
+  try {
+    if (id) await db.coupon.update({ where: { id }, data });
+    else await db.coupon.create({ data });
+  } catch {
+    go("error", "cupon-repetido");
+  }
+  go("ok", "cupon");
+}
+
+export async function deleteCoupon(formData: FormData) {
+  await requireAdmin();
+  await db.coupon.delete({ where: { id: String(formData.get("id") ?? "") } }).catch(() => null);
+  go("ok", "cupon");
 }

@@ -4,7 +4,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
 }
 
 enum PersonalizationType {
@@ -52,12 +52,13 @@ model Product {
   id          String                  @id @default(cuid())
   slug        String                  @unique
   name        String
-  description String                  @default("")
+  description String                  @default("") @db.VarChar(4000)
   /// Precio base en la unidad mínima de la moneda (COP no tiene decimales).
   basePrice   Int
   /// Precio anterior (tachado). Si es mayor que basePrice, el producto aparece en "Ofertas".
   compareAtPrice Int?
-  images      String[]
+  /// Lista de URLs de imágenes (JSON: string[]). MySQL no tiene arreglos nativos.
+  images      Json
   active      Boolean                 @default(true)
   /// Productos bajo cotización (figuras): no se agregan al carrito.
   quoteOnly   Boolean                 @default(false)
@@ -91,7 +92,7 @@ model PersonalizationOption {
   type      PersonalizationType
   required  Boolean             @default(false)
   /// TEXT: { maxLength }, IMAGE: { minWidth, minHeight }, SELECT/COLOR: { choices: string[] }
-  config    Json                @default("{}")
+  config    Json
   sortOrder Int                 @default(0)
 
   @@unique([productId, key])
@@ -123,7 +124,7 @@ model CartItem {
   variantId       String?
   quantity        Int
   /// { [optionKey]: string } — para IMAGE el valor es el id del Upload.
-  personalization Json    @default("{}")
+  personalization Json
 
   @@index([cartId])
 }
@@ -154,9 +155,9 @@ model Order {
   customerName    String
   customerEmail   String
   customerPhone   String
-  address         String
+  address         String      @db.VarChar(255)
   city            String
-  notes           String      @default("")
+  notes           String      @default("") @db.VarChar(500)
   shippingZone    String
   subtotal        Int
   shippingCost    Int
@@ -182,10 +183,10 @@ model OrderItem {
   variantName     String?
   unitPrice       Int
   quantity        Int
-  personalization Json        @default("{}")
+  personalization Json
   proofUrl        String?
   proofStatus     ProofStatus @default(NONE)
-  proofNote       String      @default("")
+  proofNote       String      @default("") @db.VarChar(500)
 
   @@index([orderId])
 }
@@ -195,10 +196,11 @@ model QuoteRequest {
   name        String
   email       String
   phone       String
-  description String
-  uploadIds   String[]
+  description String      @db.VarChar(2000)
+  /// Ids de Upload adjuntos (JSON: string[]).
+  uploadIds   Json
   productId   String?
   status      QuoteStatus @default(NEW)
-  response    String      @default("")
+  response    String      @default("") @db.VarChar(2000)
   createdAt   DateTime    @default(now())
 }

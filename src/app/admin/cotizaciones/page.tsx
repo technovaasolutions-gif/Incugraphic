@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
+import { asStringArray } from "@/lib/json";
 import { requireAdmin } from "@/server/admin-auth";
 import { updateQuote } from "@/server/actions/admin";
 import { AdminNav } from "@/components/AdminNav";
@@ -20,7 +21,7 @@ export default async function AdminQuotes() {
             <input type="hidden" name="id" value={q.id} />
             <p><b>{q.name}</b> · {q.email} · {q.phone} · {q.createdAt.toLocaleDateString("es-CO")}</p>
             <p className="whitespace-pre-wrap">{q.description}</p>
-            {q.uploadIds.map((u) => <a key={u} href={`/api/files/${u}`} target="_blank" rel="noopener noreferrer" className="block text-brand-dark underline">Ver imagen de referencia</a>)}
+            {asStringArray(q.uploadIds).map((u) => <a key={u} href={`/api/files/${u}`} target="_blank" rel="noopener noreferrer" className="block text-brand-dark underline">Ver imagen de referencia</a>)}
             <label className="label" htmlFor={`r-${q.id}`}>Respuesta / notas</label>
             <textarea id={`r-${q.id}`} name="response" defaultValue={q.response} rows={2} className="field" />
             <div className="flex items-center gap-2">

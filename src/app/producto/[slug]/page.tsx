@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
+import { asStringArray } from "@/lib/json";
 import { SITE_URL, CURRENCY } from "@/lib/config";
 import { Personalizer } from "@/components/Personalizer";
 
@@ -29,7 +30,7 @@ export default async function ProductPage({ params }: Props) {
     name: product.name,
     description: product.description,
     url: `${SITE_URL}/producto/${product.slug}`,
-    ...(product.images[0] ? { image: product.images } : {}),
+    ...(asStringArray(product.images)[0] ? { image: asStringArray(product.images) } : {}),
     ...(product.quoteOnly ? {} : { offers: { "@type": "Offer", priceCurrency: CURRENCY, price: product.basePrice, availability: "https://schema.org/InStock" } }),
   };
 

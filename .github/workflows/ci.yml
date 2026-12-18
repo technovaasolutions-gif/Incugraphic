@@ -7,14 +7,14 @@ jobs:
   check:
     runs-on: ubuntu-latest
     services:
-      postgres:
-        image: postgres:16
-        env: { POSTGRES_USER: incu, POSTGRES_PASSWORD: incu, POSTGRES_DB: incugraphic }
-        ports: ["5432:5432"]
+      mysql:
+        image: mysql:8
+        env: { MYSQL_ROOT_PASSWORD: root, MYSQL_DATABASE: incugraphic, MYSQL_USER: incu, MYSQL_PASSWORD: incu }
+        ports: ["3306:3306"]
         options: >-
-          --health-cmd "pg_isready -U incu" --health-interval 5s --health-timeout 5s --health-retries 10
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -proot" --health-interval 5s --health-timeout 5s --health-retries 20
     env:
-      DATABASE_URL: postgresql://incu:incu@localhost:5432/incugraphic
+      DATABASE_URL: mysql://incu:incu@127.0.0.1:3306/incugraphic
       SESSION_SECRET: ci-secret-ci-secret-ci-secret-ci-secret
       ADMIN_PASSWORD: ci-password
     steps:

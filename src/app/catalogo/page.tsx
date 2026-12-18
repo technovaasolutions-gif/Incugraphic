@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { asStringArray } from "@/lib/json";
 import { discountPercent } from "@/lib/pricing";
 import { ProductCard } from "@/components/ProductCard";
 
@@ -14,7 +15,7 @@ export default async function Catalog({ searchParams }: { searchParams: Promise<
   const [categories, all] = await Promise.all([
     db.category.findMany({ orderBy: { sortOrder: "asc" } }),
     db.product.findMany({
-      where: { active: true, ...(q ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { description: { contains: q, mode: "insensitive" } }] } : {}) },
+      where: { active: true, ...(q ? { OR: [{ name: { contains: q } }, { description: { contains: q } }] } : {}) },
       include: { category: true },
       orderBy: { createdAt: "asc" },
     }),
@@ -40,7 +41,7 @@ export default async function Catalog({ searchParams }: { searchParams: Promise<
         <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {products.map((p) => (
             <ProductCard key={p.id} slug={p.slug} name={p.name} basePrice={p.basePrice} compareAtPrice={p.compareAtPrice} quoteOnly={p.quoteOnly}
-              image={p.images[0] ?? null} categorySlug={p.category.slug} />
+              image={asStringArray(p.images)[0] ?? null} categorySlug={p.category.slug} />
           ))}
         </div>
       )}

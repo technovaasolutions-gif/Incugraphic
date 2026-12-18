@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
+import { asStringArray } from "@/lib/json";
 import { unitPrice } from "@/lib/pricing";
 
 const CART_COOKIE = "incu_cart";
@@ -56,7 +57,7 @@ export async function loadCart(): Promise<CartLine[]> {
       productId: product.id,
       slug: product.slug,
       name: product.name,
-      image: product.images[0] ?? null,
+      image: asStringArray(product.images)[0] ?? null,
       variantName: variant?.name ?? null,
       unitPrice: unitPrice(product.basePrice, variant?.priceDelta ?? 0),
       quantity: item.quantity,

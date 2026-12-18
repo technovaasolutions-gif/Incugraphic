@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
+import { asStringArray } from "@/lib/json";
 import { formatMoney } from "@/lib/money";
 import { requireAdmin } from "@/server/admin-auth";
 import { addOption, addVariant, deleteOption, deleteVariant, saveProduct } from "@/server/actions/admin";
@@ -36,7 +37,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </div>
-        <div className="sm:col-span-2"><label className="label" htmlFor="image">URL de imagen (opcional)</label><input id="image" name="image" defaultValue={product?.images[0] ?? ""} className="field" placeholder="/api/files/… o https://…" /></div>
+        <div className="sm:col-span-2"><label className="label" htmlFor="image">URL de imagen (opcional)</label><input id="image" name="image" defaultValue={asStringArray(product?.images)[0] ?? ""} className="field" placeholder="/api/files/… o https://…" /></div>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={product?.active ?? true} /> Visible en la tienda</label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="quoteOnly" defaultChecked={product?.quoteOnly ?? false} /> Sólo bajo cotización</label>
         <div className="sm:col-span-2"><button className="btn btn-primary">Guardar</button></div>

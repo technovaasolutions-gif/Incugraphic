@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { asStringArray } from "@/lib/json";
 import { discountPercent } from "@/lib/pricing";
 import { Carousel } from "@/components/Carousel";
 import { HeroSlider } from "@/components/HeroSlider";
@@ -27,7 +28,7 @@ export default async function Home() {
 
   const card = (p: (typeof products)[number]) => (
     <ProductCard slug={p.slug} name={p.name} basePrice={p.basePrice} compareAtPrice={p.compareAtPrice}
-      quoteOnly={p.quoteOnly} image={p.images[0] ?? null} categorySlug={p.category.slug} />
+      quoteOnly={p.quoteOnly} image={asStringArray(p.images)[0] ?? null} categorySlug={p.category.slug} />
   );
 
   return (

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
+import { asStringArray } from "@/lib/json";
 import { ProductCard } from "@/components/ProductCard";
 
 export const dynamic = "force-dynamic";
@@ -30,7 +31,7 @@ export default async function CategoryPage({ params }: Props) {
         <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {category.products.map((p) => (
             <ProductCard key={p.id} slug={p.slug} name={p.name} basePrice={p.basePrice} compareAtPrice={p.compareAtPrice} quoteOnly={p.quoteOnly}
-              image={p.images[0] ?? null} categorySlug={category.slug} />
+              image={asStringArray(p.images)[0] ?? null} categorySlug={category.slug} />
           ))}
         </div>
       )}

@@ -1,8 +1,8 @@
 import "dotenv/config";
-import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient } from "../src/generated/prisma/client";
 
-const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
+const db = new PrismaClient({ adapter: new PrismaMariaDb(process.env.DATABASE_URL!) });
 
 const COLORS = ["Negro", "Blanco", "Azul", "Rojo", "Rosado", "Verde"];
 const text = (key: string, label: string, maxLength: number, required = false, sortOrder = 0) =>
@@ -89,6 +89,7 @@ async function main() {
         ...rest,
         quoteOnly: "quoteOnly" in p ? p.quoteOnly : false,
         categoryId: cat[category],
+        images: [],
         variants: { create: variants.map((v, i) => ({ ...v, sortOrder: i })) },
         options: { create: options },
       },

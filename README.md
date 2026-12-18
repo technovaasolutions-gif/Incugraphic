@@ -1,12 +1,12 @@
 # Incugraphic — tienda de productos personalizados
 
 E-commerce para agendas, llaveros, figuras, vasos y tazas personalizados.
-Next.js (App Router) · TypeScript · Tailwind · PostgreSQL + Prisma · Zod · Vitest.
+Next.js (App Router) · TypeScript · Tailwind · MySQL/MariaDB + Prisma · Zod · Vitest.
 
 ## Puesta en marcha
 
 ```bash
-cp .env.example .env          # ajusta DATABASE_URL, ADMIN_PASSWORD y SESSION_SECRET (>= 32 caracteres)
+cp .env.example .env          # ajusta DATABASE_URL (MySQL/MariaDB), ADMIN_PASSWORD y SESSION_SECRET (>= 32 caracteres)
 npm install
 npx prisma migrate deploy     # crea las tablas
 npm run db:seed               # catálogo, zonas de envío y cupón de ejemplo (BIENVENIDO10)
@@ -30,6 +30,20 @@ Panel de administración: `/admin` (contraseña = `ADMIN_PASSWORD`).
 3. Pedido `PENDING_PAYMENT` → el admin confirma el pago → `IN_DESIGN` → sube la prueba → `AWAITING_APPROVAL`.
 4. El cliente aprueba la prueba en `/pedido/<n>?e=<correo>` → `IN_PRODUCTION` → `SHIPPED` → `DELIVERED`.
 5. Las figuras se piden por cotización (`/cotizar`).
+
+## Despliegue en Hostinger (plan Business Web Hosting)
+
+La tienda usa **MySQL** (incluido en el plan) y un servidor Node.js (`Node.js Web App` de hPanel). No requiere PostgreSQL.
+
+1. **Base de datos:** en hPanel → Bases de datos → crea una base MySQL y un usuario. Tu `DATABASE_URL` queda así:
+   `mysql://USUARIO:CLAVE@127.0.0.1:3306/NOMBRE_BD` (si la clave tiene caracteres especiales, codifícala con `encodeURIComponent`).
+2. **Aplicación:** hPanel → Sitios web → Añadir sitio web → *Aplicación web Node.js* → conecta el repositorio de GitHub (rama `claude/nice-planck-32c434` o la que uses) o sube los archivos.
+3. **Comandos:** build `npm run build:hosting` (genera el cliente de Prisma, **aplica las migraciones** y compila), start `npm start`.
+4. **Variables de entorno** (en el panel de la app): `DATABASE_URL`, `ADMIN_PASSWORD`, `SESSION_SECRET` (≥ 32 caracteres aleatorios), `NEXT_PUBLIC_SITE_URL` (tu dominio con https), `NEXT_PUBLIC_WHATSAPP_NUMBER`, y las opcionales de contacto y Stripe. Define también `UPLOAD_DIR` con una ruta **fuera** de la carpeta de la app (por ejemplo `/home/<usuario>/incugraphic-uploads`) para que las imágenes de los clientes no se pierdan al redesplegar.
+5. **Datos iniciales (opcional):** por SSH, `npm run db:seed` carga el catálogo de ejemplo. Cambia luego los productos desde `/admin`.
+6. **Stripe:** registra el webhook `https://TU-DOMINIO/api/webhooks/stripe` (ver sección siguiente).
+
+Límites a tener en cuenta del plan: 5 sitios Node.js, memoria y procesos compartidos con el resto del hosting, y las peticiones se cortan a los 120 s. La tienda no usa WebSockets ni procesos en segundo plano. Verifica los números vigentes de tu plan en hPanel.
 
 ## Pagos con Stripe
 

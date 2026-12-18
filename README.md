@@ -53,13 +53,14 @@ Con `STRIPE_SECRET_KEY` definida, la página del pedido ofrece **Pagar con tarje
 2. Registra el webhook `https://<tu-dominio>/api/webhooks/stripe` en el panel de Stripe con los eventos `checkout.session.completed` y `checkout.session.async_payment_succeeded`, y copia su secreto a `STRIPE_WEBHOOK_SECRET`.
 3. En local: `stripe listen --forward-to localhost:3000/api/webhooks/stripe` (el CLI imprime el `whsec_…` a usar).
 
-El pedido sólo pasa a *Pagado* por el **webhook** (firma verificada, monto y moneda comparados con el pedido, idempotente). La redirección de vuelta del navegador nunca marca nada como pagado. El monto se calcula siempre en el servidor; para COP se envía en centavos (×100) y para monedas sin decimales (JPY, CLP…) tal cual. Respeta los importes mínimos de Stripe para tu moneda.
+El pedido sólo pasa a *Pagado* por el **webhook** (firma verificada, monto y moneda comparados con el pedido, idempotente). La redirección de vuelta del navegador nunca marca nada como pagado. El monto se calcula siempre en el servidor; la moneda por defecto es **CLP** (sin decimales: se envía tal cual); para monedas con decimales como USD se envía en centavos (×100). Respeta los importes mínimos de Stripe para tu moneda.
 
 ## Apariencia
 
 Diseño en blanco y negro (tokens en `src/app/globals.css`, tipografía Poppins autoalojada con `@fontsource`). La portada sigue una estructura de tienda clásica: barra de anuncio, cabecera con buscador, logo centrado y carrito con monto, menú con desplegables por categoría, banner, carruseles de **Ofertas**, **Categorías** y **Productos destacados**, beneficios y pie de página.
 
 - Ofertas: el campo *Precio anterior* del producto (panel admin) activa la insignia de descuento y el precio tachado.
+- Moneda y formato regional: por defecto **CLP / es-CL** (`NEXT_PUBLIC_CURRENCY`, `NEXT_PUBLIC_LOCALE` para cambiarlos). Los precios del seed son sólo de ejemplo; ajústalos en `/admin`.
 - Los textos del banner están en `src/components/HeroSlider.tsx`; el mensaje de la barra superior en `NEXT_PUBLIC_ANNOUNCEMENT`.
 - Datos de contacto y redes (`NEXT_PUBLIC_WHATSAPP_NUMBER`, `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_INSTAGRAM_URL`, `NEXT_PUBLIC_FACEBOOK_URL`) sólo se muestran si se definen.
 - Aún no hay fotos reales de producto: se muestran marcadores en escala de grises hasta que se suban imágenes.

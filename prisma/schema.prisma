@@ -53,7 +53,7 @@ model Product {
   slug        String                  @unique
   name        String
   description String                  @default("") @db.VarChar(4000)
-  /// Precio base en la unidad mínima de la moneda (COP no tiene decimales).
+  /// Precio base en la unidad mínima de la moneda (CLP no tiene decimales).
   basePrice   Int
   /// Precio anterior (tachado). Si es mayor que basePrice, el producto aparece en "Ofertas".
   compareAtPrice Int?

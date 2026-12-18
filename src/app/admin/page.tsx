@@ -43,7 +43,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
                 <td>{ORDER_STATUS_LABEL[o.status as OrderStatusValue]}</td>
                 <td>{o._count.items}</td>
                 <td className="text-right">{formatMoney(o.total)}</td>
-                <td>{o.createdAt.toLocaleDateString("es-CO")}</td>
+                <td>{o.createdAt.toLocaleDateString("es-CL")}</td>
               </tr>
             ))}
           </tbody>

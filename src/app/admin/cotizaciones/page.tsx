@@ -19,7 +19,7 @@ export default async function AdminQuotes() {
         {quotes.map((q) => (
           <form key={q.id} action={updateQuote} className="card space-y-2 p-4 text-sm">
             <input type="hidden" name="id" value={q.id} />
-            <p><b>{q.name}</b> · {q.email} · {q.phone} · {q.createdAt.toLocaleDateString("es-CO")}</p>
+            <p><b>{q.name}</b> · {q.email} · {q.phone} · {q.createdAt.toLocaleDateString("es-CL")}</p>
             <p className="whitespace-pre-wrap">{q.description}</p>
             {asStringArray(q.uploadIds).map((u) => <a key={u} href={`/api/files/${u}`} target="_blank" rel="noopener noreferrer" className="block text-brand-dark underline">Ver imagen de referencia</a>)}
             <label className="label" htmlFor={`r-${q.id}`}>Respuesta / notas</label>

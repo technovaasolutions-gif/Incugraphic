@@ -1,6 +1,6 @@
 export const SITE_NAME = "Incugraphic";
-export const CURRENCY = process.env.NEXT_PUBLIC_CURRENCY ?? "COP";
-export const LOCALE = process.env.NEXT_PUBLIC_LOCALE ?? "es-CO";
+export const CURRENCY = process.env.NEXT_PUBLIC_CURRENCY ?? "CLP";
+export const LOCALE = process.env.NEXT_PUBLIC_LOCALE ?? "es-CL";
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 export const WHATSAPP_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "";
 

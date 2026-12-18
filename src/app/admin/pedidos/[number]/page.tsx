@@ -26,7 +26,7 @@ export default async function AdminOrder({ params }: { params: Promise<{ number:
     <div>
       <AdminNav />
       <h1 className="font-display text-2xl font-extrabold">Pedido #{order.number}</h1>
-      <p className="mt-1 text-sm text-muted">{order.createdAt.toLocaleString("es-CO")} · Pago: {order.paymentProvider}{order.paidAt ? ` · pagado ${order.paidAt.toLocaleDateString("es-CO")}` : ""}</p>
+      <p className="mt-1 text-sm text-muted">{order.createdAt.toLocaleString("es-CL")} · Pago: {order.paymentProvider}{order.paidAt ? ` · pagado ${order.paidAt.toLocaleDateString("es-CL")}` : ""}</p>
 
       <section className="card mt-4 flex flex-wrap items-center gap-3 p-4">
         <span className="font-semibold">{ORDER_STATUS_LABEL[order.status as OrderStatusValue]}</span>

@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: `${SITE_NAME} — Productos personalizados`, template: `%s | ${SITE_NAME}` },
   description: "Agendas, llaveros, figuras, vasos y tazas personalizados. Diseña, aprueba tu prueba y recíbelo en casa.",
-  openGraph: { type: "website", siteName: SITE_NAME, locale: "es_CO" },
+  openGraph: { type: "website", siteName: SITE_NAME, locale: "es_CL" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

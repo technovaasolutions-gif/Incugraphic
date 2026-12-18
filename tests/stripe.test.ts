@@ -35,3 +35,15 @@ describe("decideStripePayment", () => {
     expect(decideStripePayment(session(), null, "COP").action).toBe("mismatch");
   });
 });
+
+describe("cobro en CLP (moneda por defecto, sin decimales)", () => {
+  it("el monto de Stripe es igual al total del pedido, sin multiplicar", () => {
+    const clpSession = { payment_status: "paid", amount_total: 53800, currency: "clp", metadata: { orderNumber: "7" } };
+    expect(decideStripePayment(clpSession, order, "CLP")).toEqual({ action: "mark_paid" });
+  });
+  it("rechaza si Stripe cobró 100 veces más (error típico de decimales)", () => {
+    const wrong = { payment_status: "paid", amount_total: 5_380_000, currency: "clp", metadata: { orderNumber: "7" } };
+    expect(decideStripePayment(wrong, order, "CLP").action).toBe("mismatch");
+  });
+});
+

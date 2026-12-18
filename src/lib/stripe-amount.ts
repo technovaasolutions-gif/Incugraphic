@@ -6,7 +6,7 @@ const ZERO_DECIMAL = new Set([
 /**
  * Convierte un monto de la tienda a la unidad mínima de Stripe.
  * La tienda guarda enteros en la unidad principal (p. ej. pesos); Stripe espera centavos
- * para casi todas las monedas, incluida COP, y el monto tal cual para las de cero decimales.
+ * para casi todas las monedas, incluida USD, y el monto tal cual para las de cero decimales (como CLP).
  */
 export function toStripeAmount(amount: number, currency: string): number {
   return ZERO_DECIMAL.has(currency.toUpperCase()) ? amount : amount * 100;

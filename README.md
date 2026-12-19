@@ -59,6 +59,7 @@ Medidas incluidas (y cómo comprobarlas):
 - **Robots:** campo trampa y límites de uso en checkout, cotizaciones, carrito, pruebas y consultas de pedidos.
 - **Cabeceras:** CSP, HSTS, `X-Frame-Options`, `nosniff`, `Referrer-Policy` (sin referer en `/pedido`), `Permissions-Policy`; sin `X-Powered-By`.
 - **IP del visitante:** se toma la **última** entrada de `X-Forwarded-For` (la que añade el proxy; lo que falsifica un atacante queda a la izquierda). Si tu hosting ofrece una cabecera fiable, indícala en `CLIENT_IP_HEADER`. Comprueba que se detecta bien abriendo `/api/health` con sesión de administrador: `clientIp` debe ser **tu** IP.
+  Comprobado en Hostinger: la cabecera llega con varias entradas (`X-Forwarded-For: <lo que envíe el cliente>, <IP real>, …`) y la última es siempre la IP real; `X-Real-IP` coincide. Un cliente que falsifica la cabecera no evade los límites.
 - **Límites de uso en base de datos** (tabla `RateBucket`): los contadores los comparten todos los procesos de la app y sobreviven a reinicios (Hostinger puede ejecutar varios procesos y apagar la app por inactividad, por eso no se guardan en memoria). Son ventanas fijas; si la base fallara, el límite se omite y queda registrado en el log para no romper la tienda.
 
 Recomendado además: activa la verificación en dos pasos en tu cuenta de Hostinger y de GitHub.

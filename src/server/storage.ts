@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 
@@ -22,4 +22,9 @@ export async function readStoredFile(key: string): Promise<Buffer | null> {
   } catch {
     return null;
   }
+}
+
+export async function deleteStoredFile(key: string): Promise<void> {
+  if (!/^[0-9a-f-]{36}\.(png|jpg|webp|bin)$/.test(key)) return;
+  await unlink(path.join(/*turbopackIgnore: true*/ root(), key)).catch(() => undefined);
 }

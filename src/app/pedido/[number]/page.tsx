@@ -9,29 +9,43 @@ import { respondToProof } from "@/server/actions/orders";
 import { startCardPayment } from "@/server/actions/payments";
 import { isStripeConfigured } from "@/server/stripe";
 import { WHATSAPP_NUMBER } from "@/lib/config";
+import { decideOrderAccess } from "@/lib/order-access";
+import { getClientIp } from "@/server/client-ip";
+import { allow } from "@/server/rate-limit";
 
 export const metadata: Metadata = { title: "Tu pedido", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ number: string }>; searchParams: Promise<{ e?: string; pago?: string }> };
+type Props = { params: Promise<{ number: string }>; searchParams: Promise<{ e?: string; t?: string; pago?: string }> };
 
 export default async function OrderPage({ params, searchParams }: Props) {
   const number = Number((await params).number);
   const sp = await searchParams;
-  const email = (sp.e ?? "").trim().toLowerCase();
+  const email = (sp.e ?? "").trim().toLowerCase().slice(0, 200);
+  const token = (sp.t ?? "").trim().slice(0, 100);
   if (!Number.isInteger(number) || number <= 0) notFound();
+
+  const notFoundView = (title: string, text: string) => (
+    <div className="mx-auto max-w-md py-10 text-center">
+      <h1 className="font-display text-2xl font-extrabold">{title}</h1>
+      <p className="mt-2 text-muted">{text}</p>
+      <Link href="/seguimiento" className="btn btn-primary mt-5">Buscar de nuevo</Link>
+    </div>
+  );
+  // Frena a quien recorre números de pedido probando correos.
+  if (!allow(`lookup:${await getClientIp()}`, 40, 10 * 60_000)) {
+    return notFoundView("Demasiadas consultas", "Espera unos minutos antes de volver a intentarlo.");
+  }
 
   const order = await db.order.findUnique({ where: { number }, include: { items: { orderBy: { id: "asc" } } } });
   // Mismo mensaje exista o no el pedido: no se revela qué números existen.
-  if (!order || order.customerEmail !== email) {
-    return (
-      <div className="mx-auto max-w-md py-10 text-center">
-        <h1 className="font-display text-2xl font-extrabold">No encontramos ese pedido</h1>
-        <p className="mt-2 text-muted">Verifica el número y el correo que usaste al comprar.</p>
-        <Link href="/seguimiento" className="btn btn-primary mt-5">Buscar de nuevo</Link>
-      </div>
-    );
+  const access = order ? decideOrderAccess(order, { token, email }) : "none";
+  if (!order || access === "none") {
+    return notFoundView("No encontramos ese pedido", "Verifica el número y el correo, o usa el enlace privado que recibiste al comprar.");
   }
+  const full = access === "full";
+  // Credencial que viaja en los formularios: el token si lo hay; si no (pedidos antiguos), el correo.
+  const cred = token && order.accessToken ? <input type="hidden" name="token" value={token} /> : <input type="hidden" name="email" value={order.customerEmail} />;
 
   const pay = paymentProvider.instructions({ number: order.number, total: order.total });
   const personalizationLabels = new Map(
@@ -48,6 +62,17 @@ export default async function OrderPage({ params, searchParams }: Props) {
         </p>
       </div>
 
+      {full && order.accessToken && (
+        <p className="card p-4 text-sm" role="note">
+          <b>Guarda esta página</b> (ponla en favoritos o copia el enlace): es tu acceso privado a este pedido y no se puede recuperar solo con tu correo.
+        </p>
+      )}
+      {!full && (
+        <p className="card p-4 text-sm" role="note">
+          Esta vista sólo muestra el estado de tu pedido. Para ver tu diseño y aprobar pruebas usa el <b>enlace privado</b> que recibiste al hacer la compra.
+        </p>
+      )}
+
       {sp.pago === "ok" && order.status === "PENDING_PAYMENT" && (
         <p className="card border-teal/50 p-4 text-sm" role="status">
           Recibimos tu pago y lo estamos confirmando. Esta página se actualiza al recargarla en unos segundos.
@@ -60,14 +85,14 @@ export default async function OrderPage({ params, searchParams }: Props) {
         <p className="err" role="alert">No pudimos iniciar el pago con tarjeta. Intenta de nuevo o paga por transferencia.</p>
       )}
 
-      {order.status === "PENDING_PAYMENT" && (
+      {full && order.status === "PENDING_PAYMENT" && (
         <section className="card border-brand/40 p-5">
           <h2 className="font-display font-bold">{pay.title}</h2>
           <p className="mt-1 text-lg font-semibold">Total a pagar: {formatMoney(order.total)}</p>
           {isStripeConfigured() && (
             <form action={startCardPayment} className="mt-3">
               <input type="hidden" name="orderNumber" value={order.number} />
-              <input type="hidden" name="email" value={order.customerEmail} />
+              {cred}
               <button className="btn btn-primary">Pagar con tarjeta</button>
             </form>
           )}
@@ -91,17 +116,17 @@ export default async function OrderPage({ params, searchParams }: Props) {
                 <div>
                   <p className="font-semibold">{it.productName} × {it.quantity}</p>
                   {it.variantName && <p className="text-sm text-muted">{it.variantName}</p>}
-                  <ul className="mt-1 text-sm text-muted">
+                  {full && <ul className="mt-1 text-sm text-muted">
                     {Object.entries(p).map(([k, v]) => {
                       const opt = personalizationLabels.get(`${it.productId}:${k}`);
                       return <li key={k}>{opt?.label ?? k}: {opt?.type === "IMAGE" ? "imagen adjunta" : v}</li>;
                     })}
-                  </ul>
+                  </ul>}
                 </div>
                 <p className="font-semibold">{formatMoney(it.unitPrice * it.quantity)}</p>
               </div>
 
-              {it.proofUrl && (
+              {full && it.proofUrl && (
                 <div className="mt-4 border-t border-line pt-4">
                   <p className="text-sm font-semibold">Prueba de diseño</p>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -110,14 +135,14 @@ export default async function OrderPage({ params, searchParams }: Props) {
                     <div className="mt-3 space-y-3">
                       <form action={respondToProof}>
                         <input type="hidden" name="orderNumber" value={order.number} />
-                        <input type="hidden" name="email" value={order.customerEmail} />
+                        {cred}
                         <input type="hidden" name="itemId" value={it.id} />
                         <input type="hidden" name="decision" value="APPROVED" />
                         <button className="btn btn-primary">Aprobar y producir</button>
                       </form>
                       <form action={respondToProof} className="space-y-2">
                         <input type="hidden" name="orderNumber" value={order.number} />
-                        <input type="hidden" name="email" value={order.customerEmail} />
+                        {cred}
                         <input type="hidden" name="itemId" value={it.id} />
                         <input type="hidden" name="decision" value="CHANGES_REQUESTED" />
                         <label htmlFor={`n-${it.id}`} className="label">¿Qué quieres cambiar?</label>

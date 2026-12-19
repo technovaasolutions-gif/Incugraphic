@@ -24,6 +24,9 @@ export function CheckoutForm({ zones, subtotal }: { zones: Zone[]; subtotal: num
   return (
     <form action={action} className="grid gap-8 lg:grid-cols-[1fr_320px]">
       <div className="space-y-4">
+        <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}>
+        <label>No llenes este campo<input name="website" tabIndex={-1} autoComplete="off" defaultValue="" /></label>
+        </div>
         <h2 className="font-display text-xl font-bold">Tus datos</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           {input("customerName", "Nombre completo", { autoComplete: "name", required: true })}

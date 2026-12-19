@@ -49,6 +49,20 @@ Límites a tener en cuenta del plan: 5 sitios Node.js, memoria y procesos compar
 
 Abre `https://TU-DOMINIO/api/health`: muestra si la base de datos responde, cuántas categorías y productos hay y si faltan variables (`SESSION_SECRET` de 32+ caracteres, `ADMIN_PASSWORD`…), sin revelar ningún valor secreto. Responde 200 si todo está bien y 503 si hay algo que revisar. Si el login muestra «La tienda no está bien configurada», es casi seguro `SESSION_SECRET`.
 
+## Seguridad
+
+Medidas incluidas (y cómo comprobarlas):
+
+- **Panel:** toda página y acción exige sesión (cookie `HttpOnly`, `Secure`, firmada con HMAC). El login limita **fallos por visitante** (5 por 15 min) y enlentece a todos si hay un ataque repartido, pero nadie queda bloqueado desde fuera. Si `ADMIN_PASSWORD` tiene menos de 12 caracteres, el panel lo avisa: **usa 16 o más** (es la defensa principal).
+- **Pedidos:** el acceso completo (diseño, pruebas, aprobar, pagar) requiere un **enlace privado con token aleatorio** (`/pedido/N?t=…`). Número + correo sólo muestran el estado. Los pedidos anteriores a este cambio (sin token) siguen accesibles con su correo.
+- **Subidas:** sólo PNG/JPG/WebP validados por contenido; se **eliminan los metadatos** (GPS, cámara); ids aleatorios (UUID); límite por visitante y global; tope de espacio total (`UPLOAD_MAX_TOTAL_MB`, 2000 por defecto); los archivos que nadie usa (48 h) y los carritos abandonados (30 días) se borran solos.
+- **Robots:** campo trampa y límites de uso en checkout, cotizaciones, carrito, pruebas y consultas de pedidos.
+- **Cabeceras:** CSP, HSTS, `X-Frame-Options`, `nosniff`, `Referrer-Policy` (sin referer en `/pedido`), `Permissions-Policy`; sin `X-Powered-By`.
+- **IP del visitante:** se toma la **última** entrada de `X-Forwarded-For` (la que añade el proxy; lo que falsifica un atacante queda a la izquierda). Si tu hosting ofrece una cabecera fiable, indícala en `CLIENT_IP_HEADER`. Comprueba que se detecta bien abriendo `/api/health` con sesión de administrador: `clientIp` debe ser **tu** IP.
+- **Límites de uso en memoria:** se reinician si la app se reinicia o Hostinger la apaga por inactividad. Frenan abuso básico, no sustituyen a una contraseña larga.
+
+Recomendado además: activa la verificación en dos pasos en tu cuenta de Hostinger y de GitHub.
+
 ## Pagos con Stripe
 
 Con `STRIPE_SECRET_KEY` definida, la página del pedido ofrece **Pagar con tarjeta** (Stripe Checkout alojado). Sin ella sólo está el pago manual (transferencia / WhatsApp, el admin marca "Pagado").

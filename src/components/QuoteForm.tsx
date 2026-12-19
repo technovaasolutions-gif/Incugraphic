@@ -39,6 +39,10 @@ export function QuoteForm({ productId }: { productId?: string }) {
   return (
     <form action={action} className="space-y-4">
       {productId && <input type="hidden" name="productId" value={productId} />}
+      <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}>
+        <label>No llenes este campo<input name="website" tabIndex={-1} autoComplete="off" defaultValue="" /></label>
+      </div>
+
       <input type="hidden" name="uploadId" value={uploadId} />
       {f("name", "Nombre", { autoComplete: "name" })}
       {f("email", "Correo", { type: "email", autoComplete: "email" })}

@@ -13,7 +13,7 @@ export async function getCartId(create: boolean): Promise<string | null> {
   }
   if (!create) return null;
   const cart = await db.cart.create({ data: {} });
-  jar.set(CART_COOKIE, cart.id, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 30 });
+  jar.set(CART_COOKIE, cart.id, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 * 30 });
   return cart.id;
 }
 

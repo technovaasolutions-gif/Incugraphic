@@ -7,6 +7,9 @@ import { orderTotals } from "@/lib/pricing";
 import { validatePersonalization, type OptionDef, type OptionType } from "@/lib/personalization";
 import { clearCartCookie, getCartId } from "@/server/cart";
 import { paymentProvider } from "@/server/payments";
+import { newAccessToken } from "@/lib/order-access";
+import { getClientIp } from "@/server/client-ip";
+import { allow } from "@/server/rate-limit";
 
 export type CheckoutState = { error?: string; fieldErrors?: Record<string, string> } | null;
 
@@ -22,6 +25,11 @@ const schema = z.object({
 });
 
 export async function placeOrder(_prev: CheckoutState, formData: FormData): Promise<CheckoutState> {
+  // Campo trampa: las personas no lo ven ni lo llenan; los robots sí.
+  if (String(formData.get("website") ?? "").trim() !== "") return { error: "No pudimos procesar tu pedido. Intenta de nuevo." };
+  if (!allow(`checkout:${await getClientIp()}`, 8, 10 * 60_000)) {
+    return { error: "Demasiados pedidos seguidos desde tu conexión. Espera unos minutos e inténtalo de nuevo." };
+  }
   const parsed = schema.safeParse({
     customerName: formData.get("customerName"),
     customerEmail: formData.get("customerEmail"),
@@ -109,11 +117,13 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
       total: totals.total,
       couponCode: coupon?.code ?? null,
       paymentProvider: paymentProvider.id,
+      accessToken: newAccessToken(),
       items: { create: lines },
     },
   });
 
   await db.cart.delete({ where: { id: cartId! } });
   await clearCartCookie();
-  redirect(`/pedido/${order.number}?e=${encodeURIComponent(order.customerEmail)}`);
+  // El enlace privado con token es la llave del pedido; el correo por sí solo ya no da acceso completo.
+  redirect(`/pedido/${order.number}?t=${order.accessToken}`);
 }

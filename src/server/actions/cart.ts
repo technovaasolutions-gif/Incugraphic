@@ -4,7 +4,10 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { MAX_QTY_PER_ITEM } from "@/lib/config";
-import { validatePersonalization, type OptionDef, type OptionType } from "@/lib/personalization";
+import { validatePersonalization } from "@/lib/personalization";
+import { allow } from "@/server/rate-limit";
+import { getClientIp } from "@/server/client-ip";
+import { loadOptionDefs, loadUploads } from "@/server/personalization-data";
 import { getCartId } from "@/server/cart";
 import { revalidatePath } from "next/cache";
 
@@ -16,25 +19,8 @@ const addSchema = z.object({
   quantity: z.coerce.number().int().min(1).max(MAX_QTY_PER_ITEM),
 });
 
-export async function loadOptionDefs(productId: string): Promise<OptionDef[]> {
-  const rows = await db.personalizationOption.findMany({ where: { productId }, orderBy: { sortOrder: "asc" } });
-  return rows.map((o) => ({
-    key: o.key,
-    label: o.label,
-    type: o.type as OptionType,
-    required: o.required,
-    config: (o.config ?? {}) as Record<string, unknown>,
-  }));
-}
-
-export async function loadUploads(ids: string[]) {
-  const rows = ids.length
-    ? await db.upload.findMany({ where: { id: { in: ids } }, select: { id: true, width: true, height: true } })
-    : [];
-  return new Map(rows.map((u) => [u.id, u]));
-}
-
 export async function addToCart(_prev: AddToCartState, formData: FormData): Promise<AddToCartState> {
+  if (!allow(`cart:${await getClientIp()}`, 60, 10 * 60_000)) return { error: "Demasiadas acciones seguidas. Espera unos minutos." };
   const parsed = addSchema.safeParse({
     productId: formData.get("productId"),
     variantId: formData.get("variantId") || undefined,

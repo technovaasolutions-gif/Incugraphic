@@ -5,24 +5,29 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { CURRENCY, SITE_NAME, SITE_URL } from "@/lib/config";
 import { toStripeAmount } from "@/lib/stripe-amount";
+import { decideOrderAccess } from "@/lib/order-access";
+import { getClientIp } from "@/server/client-ip";
+import { allow } from "@/server/rate-limit";
 import { getStripe, isStripeConfigured } from "@/server/stripe";
 
 const schema = z.object({
   orderNumber: z.coerce.number().int().positive(),
-  email: z.string().trim().toLowerCase(),
+  token: z.string().max(100).optional(),
+  email: z.string().trim().toLowerCase().max(200).optional(),
 });
 
 /** Crea una sesión de Stripe Checkout para un pedido pendiente y redirige al pago. */
 export async function startCardPayment(formData: FormData) {
-  const parsed = schema.safeParse({ orderNumber: formData.get("orderNumber"), email: formData.get("email") });
+  const parsed = schema.safeParse({ orderNumber: formData.get("orderNumber"), token: formData.get("token") || undefined, email: formData.get("email") || undefined });
   if (!parsed.success || !isStripeConfigured()) redirect("/seguimiento");
-  const { orderNumber, email } = parsed.data;
+  const { orderNumber, token, email } = parsed.data;
 
   const order = await db.order.findUnique({ where: { number: orderNumber }, include: { items: true } });
+  if (!order || decideOrderAccess(order, { token, email }) !== "full") redirect("/seguimiento");
   // Las redirecciones internas son relativas; sólo las URLs que consume Stripe llevan el dominio completo.
-  const local = `/pedido/${orderNumber}?e=${encodeURIComponent(email)}`;
+  const local = `/pedido/${orderNumber}?${token && order.accessToken ? `t=${encodeURIComponent(token)}` : `e=${encodeURIComponent(order.customerEmail)}`}`;
   const back = `${SITE_URL}${local}`;
-  if (!order || order.customerEmail !== email) redirect("/seguimiento");
+  if (!allow(`pay:${await getClientIp()}`, 10, 10 * 60_000)) redirect(`${local}&pago=error`);
   if (order.status !== "PENDING_PAYMENT") redirect(local);
 
   const description = order.items.map((i) => `${i.productName} × ${i.quantity}`).join(", ").slice(0, 500);

@@ -99,7 +99,7 @@ model PersonalizationOption {
 }
 
 model Upload {
-  id           String   @id @default(cuid())
+  id           String   @id @default(uuid())
   storageKey   String   @unique
   originalName String
   mime         String
@@ -166,6 +166,8 @@ model Order {
   couponCode      String?
   paymentProvider String
   paymentRef      String?
+  /// Clave aleatoria larga para ver el pedido sin depender del correo. Null en pedidos antiguos.
+  accessToken     String?     @unique
   paidAt          DateTime?
   items           OrderItem[]
   createdAt       DateTime    @default(now())

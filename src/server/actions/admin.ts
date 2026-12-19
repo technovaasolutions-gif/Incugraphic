@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { allow } from "@/server/rate-limit";
+import { isLimited, record, resetKey } from "@/server/rate-limit";
+import { getClientIp } from "@/server/client-ip";
 import { requireAdmin } from "@/server/admin-auth";
 import { seedCatalog } from "@/server/seed-catalog";
 import { canTransition, ORDER_STATUSES, type OrderStatusValue } from "@/lib/order-status";
@@ -13,9 +14,24 @@ import { ADMIN_COOKIE, ADMIN_TTL_SECONDS, createAdminToken, passwordMatches } fr
 
 export type LoginState = { error?: string } | null;
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const LOGIN_WINDOW = 15 * 60_000;
+
 export async function adminLogin(_prev: LoginState, formData: FormData): Promise<LoginState> {
-  if (!allow("admin-login", 8, 15 * 60_000)) return { error: "Demasiados intentos. Espera unos minutos." };
-  if (!passwordMatches(String(formData.get("password") ?? ""))) return { error: "Contraseña incorrecta" };
+  const ip = await getClientIp();
+  const key = `login-fail:${ip}`;
+  // Límite POR VISITANTE y sólo sobre fallos: quien adivina no puede dejar fuera al dueño desde otra conexión.
+  if (isLimited(key, 5, LOGIN_WINDOW)) return { error: "Demasiados intentos desde tu conexión. Espera unos minutos e inténtalo de nuevo." };
+  // Ante muchos fallos en total (ataque repartido en varias IP) se enlentece a todos, pero nadie queda bloqueado.
+  if (isLimited("login-fail:all", 40, LOGIN_WINDOW)) await sleep(2500);
+
+  if (!passwordMatches(String(formData.get("password") ?? ""))) {
+    record(key, LOGIN_WINDOW);
+    record("login-fail:all", LOGIN_WINDOW);
+    await sleep(700);
+    return { error: "Contraseña incorrecta" };
+  }
+  resetKey(key);
   let token: string;
   try {
     token = createAdminToken();

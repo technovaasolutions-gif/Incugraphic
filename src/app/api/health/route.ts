@@ -1,17 +1,21 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { ipFromHeaders } from "@/server/client-ip";
+import { isAdmin } from "@/server/admin-auth";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Diagnóstico de despliegue: estado de la base y de la configuración, SIN exponer valores secretos.
- * Sirve para detectar rápido variables de entorno faltantes o mal puestas.
+ * Diagnóstico de despliegue. Público: sólo "ok/revisar" y si la base responde.
+ * Con sesión de administrador: además qué variables faltan, el catálogo y la IP que detecta la app
+ * (sirve para comprobar que los límites de uso identifican bien a cada visitante). Nunca muestra secretos.
  */
-export async function GET() {
+export async function GET(req: Request) {
   const secret = process.env.SESSION_SECRET;
+  const password = process.env.ADMIN_PASSWORD ?? "";
   const config = {
     sessionSecret: !secret ? "falta" : secret.length < 32 ? "demasiado corto (mínimo 32)" : "ok",
-    adminPassword: process.env.ADMIN_PASSWORD ? "ok" : "falta",
+    adminPassword: !password ? "falta" : password.length < 12 ? "corta (se recomiendan 16 o más)" : "ok",
     siteUrl: process.env.NEXT_PUBLIC_SITE_URL ? "ok" : "falta",
     stripe: process.env.STRIPE_SECRET_KEY ? (process.env.STRIPE_WEBHOOK_SECRET ? "ok" : "falta STRIPE_WEBHOOK_SECRET") : "no configurado (sólo pago manual)",
   };
@@ -26,6 +30,8 @@ export async function GET() {
     console.error("[health] error de base de datos", err instanceof Error ? err.message : err);
   }
 
-  const healthy = database === "ok" && config.sessionSecret === "ok" && config.adminPassword === "ok";
-  return NextResponse.json({ status: healthy ? "ok" : "revisar", database, catalog, config }, { status: healthy ? 200 : 503, headers: { "Cache-Control": "no-store" } });
+  const healthy = database === "ok" && config.sessionSecret === "ok" && config.adminPassword !== "falta";
+  const body: Record<string, unknown> = { status: healthy ? "ok" : "revisar", database };
+  if (await isAdmin()) Object.assign(body, { catalog, config, clientIp: ipFromHeaders(req.headers) });
+  return NextResponse.json(body, { status: healthy ? 200 : 503, headers: { "Cache-Control": "no-store" } });
 }

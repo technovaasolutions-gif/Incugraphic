@@ -2,6 +2,8 @@
 
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { getClientIp } from "@/server/client-ip";
+import { allow } from "@/server/rate-limit";
 
 export type QuoteState = { ok?: boolean; error?: string; fieldErrors?: Record<string, string> } | null;
 
@@ -14,6 +16,10 @@ const schema = z.object({
 });
 
 export async function requestQuote(_prev: QuoteState, formData: FormData): Promise<QuoteState> {
+  if (String(formData.get("website") ?? "").trim() !== "") return { ok: true }; // robot: se finge éxito sin guardar nada
+  if (!allow(`quote:${await getClientIp()}`, 4, 10 * 60_000)) {
+    return { error: "Enviaste varias solicitudes seguidas. Espera unos minutos e inténtalo de nuevo." };
+  }
   const parsed = schema.safeParse({
     name: formData.get("name"),
     email: formData.get("email"),

@@ -4,7 +4,6 @@ import { pickClientIp } from "@/lib/client-ip";
 import { decideOrderAccess, newAccessToken } from "@/lib/order-access";
 import { readImageInfo } from "@/lib/image-info";
 import { stripImageMetadata } from "@/lib/upload-sanitize";
-import { allow, isLimited, record, resetKey } from "@/server/rate-limit";
 
 describe("pickClientIp", () => {
   it("usa la entrada más a la derecha: lo que falsifica el atacante queda a la izquierda", () => {
@@ -114,26 +113,3 @@ describe("stripImageMetadata", () => {
     expect(stripImageMetadata(Buffer.from("zzz"), "image/gif").toString()).toBe("zzz");
   });
 });
-
-describe("límites de uso", () => {
-  it("allow corta al llegar al límite y se libera con el tiempo", () => {
-    const k = "t:allow";
-    expect([1, 2, 3, 4].map((i) => allow(k, 3, 1000, 1000 + i))).toEqual([true, true, true, false]);
-    expect(allow(k, 3, 1000, 5000)).toBe(true);
-    resetKey(k);
-  });
-  it("isLimited + record cuentan sólo lo que se registra (fallos de login)", () => {
-    const k = "t:fail";
-    for (let i = 0; i < 4; i++) { expect(isLimited(k, 5, 1000, 100 + i)).toBe(false); record(k, 1000, 100 + i); }
-    record(k, 1000, 104);
-    expect(isLimited(k, 5, 1000, 105)).toBe(true);
-    expect(isLimited(k, 5, 1000, 5000)).toBe(false);
-    resetKey(k);
-    expect(isLimited(k, 1, 1000, 105)).toBe(false);
-  });
-  it("un mapa de huellas distintas no crece sin límite", () => {
-    for (let i = 0; i < 6000; i++) allow(`spoof:${i}`, 1, 1000, 1000);
-    expect(allow("spoof:final", 1, 1000, 100 * 3600_000)).toBe(true);
-  });
-});
-

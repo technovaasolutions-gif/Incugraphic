@@ -14,7 +14,7 @@ const MAX_TOTAL_BYTES = (Number(process.env.UPLOAD_MAX_TOTAL_MB) || 2000) * 1024
 export async function POST(req: Request) {
   const ip = ipFromHeaders(req.headers);
   // Límite por visitante (con IP fiable) y un tope global por hora que acota el daño de un ataque distribuido.
-  if (!allow(`upload:${ip}`, 20, 10 * 60_000) || !allow("upload:all", 400, 60 * 60_000)) {
+  if (!(await allow(`upload:${ip}`, 20, 10 * 60_000)) || !(await allow("upload:all", 400, 60 * 60_000))) {
     return NextResponse.json({ error: "Demasiadas subidas, intenta en unos minutos" }, { status: 429 });
   }
 

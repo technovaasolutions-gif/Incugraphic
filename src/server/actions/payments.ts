@@ -27,7 +27,7 @@ export async function startCardPayment(formData: FormData) {
   // Las redirecciones internas son relativas; sólo las URLs que consume Stripe llevan el dominio completo.
   const local = `/pedido/${orderNumber}?${token && order.accessToken ? `t=${encodeURIComponent(token)}` : `e=${encodeURIComponent(order.customerEmail)}`}`;
   const back = `${SITE_URL}${local}`;
-  if (!allow(`pay:${await getClientIp()}`, 10, 10 * 60_000)) redirect(`${local}&pago=error`);
+  if (!(await allow(`pay:${await getClientIp()}`, 10, 10 * 60_000))) redirect(`${local}&pago=error`);
   if (order.status !== "PENDING_PAYMENT") redirect(local);
 
   const description = order.items.map((i) => `${i.productName} × ${i.quantity}`).join(", ").slice(0, 500);

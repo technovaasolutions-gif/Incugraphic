@@ -33,7 +33,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
     </div>
   );
   // Frena a quien recorre números de pedido probando correos.
-  if (!allow(`lookup:${await getClientIp()}`, 40, 10 * 60_000)) {
+  if (!(await allow(`lookup:${await getClientIp()}`, 40, 10 * 60_000))) {
     return notFoundView("Demasiadas consultas", "Espera unos minutos antes de volver a intentarlo.");
   }
 

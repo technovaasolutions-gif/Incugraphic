@@ -21,17 +21,17 @@ export async function adminLogin(_prev: LoginState, formData: FormData): Promise
   const ip = await getClientIp();
   const key = `login-fail:${ip}`;
   // Límite POR VISITANTE y sólo sobre fallos: quien adivina no puede dejar fuera al dueño desde otra conexión.
-  if (isLimited(key, 5, LOGIN_WINDOW)) return { error: "Demasiados intentos desde tu conexión. Espera unos minutos e inténtalo de nuevo." };
+  if (await isLimited(key, 5, LOGIN_WINDOW)) return { error: "Demasiados intentos desde tu conexión. Espera unos minutos e inténtalo de nuevo." };
   // Ante muchos fallos en total (ataque repartido en varias IP) se enlentece a todos, pero nadie queda bloqueado.
-  if (isLimited("login-fail:all", 40, LOGIN_WINDOW)) await sleep(2500);
+  if (await isLimited("login-fail:all", 40, LOGIN_WINDOW)) await sleep(2500);
 
   if (!passwordMatches(String(formData.get("password") ?? ""))) {
-    record(key, LOGIN_WINDOW);
-    record("login-fail:all", LOGIN_WINDOW);
+    await record(key, LOGIN_WINDOW);
+    await record("login-fail:all", LOGIN_WINDOW);
     await sleep(700);
     return { error: "Contraseña incorrecta" };
   }
-  resetKey(key);
+  await resetKey(key);
   let token: string;
   try {
     token = createAdminToken();

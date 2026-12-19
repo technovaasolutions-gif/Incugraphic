@@ -206,3 +206,15 @@ model QuoteRequest {
   response    String      @default("") @db.VarChar(2000)
   createdAt   DateTime    @default(now())
 }
+
+/// Contadores de límite de uso, compartidos por todos los procesos de la app y que sobreviven a reinicios.
+/// Una fila por (clave, ventana de tiempo): hits se incrementa de forma atómica.
+model RateBucket {
+  bucketKey   String   @db.VarChar(191)
+  windowStart BigInt
+  hits        Int
+  expiresAt   DateTime
+
+  @@id([bucketKey, windowStart])
+  @@index([expiresAt])
+}

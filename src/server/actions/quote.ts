@@ -17,7 +17,7 @@ const schema = z.object({
 
 export async function requestQuote(_prev: QuoteState, formData: FormData): Promise<QuoteState> {
   if (String(formData.get("website") ?? "").trim() !== "") return { ok: true }; // robot: se finge éxito sin guardar nada
-  if (!allow(`quote:${await getClientIp()}`, 4, 10 * 60_000)) {
+  if (!(await allow(`quote:${await getClientIp()}`, 4, 10 * 60_000))) {
     return { error: "Enviaste varias solicitudes seguidas. Espera unos minutos e inténtalo de nuevo." };
   }
   const parsed = schema.safeParse({

@@ -27,7 +27,7 @@ const schema = z.object({
 export async function placeOrder(_prev: CheckoutState, formData: FormData): Promise<CheckoutState> {
   // Campo trampa: las personas no lo ven ni lo llenan; los robots sí.
   if (String(formData.get("website") ?? "").trim() !== "") return { error: "No pudimos procesar tu pedido. Intenta de nuevo." };
-  if (!allow(`checkout:${await getClientIp()}`, 8, 10 * 60_000)) {
+  if (!(await allow(`checkout:${await getClientIp()}`, 8, 10 * 60_000))) {
     return { error: "Demasiados pedidos seguidos desde tu conexión. Espera unos minutos e inténtalo de nuevo." };
   }
   const parsed = schema.safeParse({

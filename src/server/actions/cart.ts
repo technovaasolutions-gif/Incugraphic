@@ -20,7 +20,7 @@ const addSchema = z.object({
 });
 
 export async function addToCart(_prev: AddToCartState, formData: FormData): Promise<AddToCartState> {
-  if (!allow(`cart:${await getClientIp()}`, 60, 10 * 60_000)) return { error: "Demasiadas acciones seguidas. Espera unos minutos." };
+  if (!(await allow(`cart:${await getClientIp()}`, 60, 10 * 60_000))) return { error: "Demasiadas acciones seguidas. Espera unos minutos." };
   const parsed = addSchema.safeParse({
     productId: formData.get("productId"),
     variantId: formData.get("variantId") || undefined,

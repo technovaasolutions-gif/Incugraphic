@@ -32,6 +32,14 @@ export async function GET(req: Request) {
 
   const healthy = database === "ok" && config.sessionSecret === "ok" && config.adminPassword !== "falta";
   const body: Record<string, unknown> = { status: healthy ? "ok" : "revisar", database };
-  if (await isAdmin()) Object.assign(body, { catalog, config, clientIp: ipFromHeaders(req.headers) });
+  if (await isAdmin()) {
+    // Cabeceras que pueden traer la IP del visitante, tal como las recibe la app (para elegir CLIENT_IP_HEADER).
+    const ipHeaders: Record<string, string> = {};
+    for (const name of ["x-forwarded-for", "x-real-ip", "forwarded", "true-client-ip", "cf-connecting-ip", "x-client-ip", "x-forwarded-host"]) {
+      const v = req.headers.get(name);
+      if (v) ipHeaders[name] = v.slice(0, 200);
+    }
+    Object.assign(body, { catalog, config, clientIp: ipFromHeaders(req.headers), ipHeaders });
+  }
   return NextResponse.json(body, { status: healthy ? 200 : 503, headers: { "Cache-Control": "no-store" } });
 }

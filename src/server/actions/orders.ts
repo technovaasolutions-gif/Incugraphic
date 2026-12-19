@@ -18,7 +18,7 @@ const schema = z.object({
 
 /** El cliente aprueba la prueba o pide cambios. Requiere acceso completo (token, o correo en pedidos antiguos). */
 export async function respondToProof(formData: FormData) {
-  if (!allow(`proof:${await getClientIp()}`, 20, 10 * 60_000)) return;
+  if (!(await allow(`proof:${await getClientIp()}`, 20, 10 * 60_000))) return;
   const parsed = schema.safeParse({
     orderNumber: formData.get("orderNumber"),
     token: formData.get("token") || undefined,

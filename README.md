@@ -64,6 +64,24 @@ Medidas incluidas (y cómo comprobarlas):
 
 Recomendado además: activa la verificación en dos pasos en tu cuenta de Hostinger y de GitHub.
 
+## Pagos con Flow (Chile)
+
+Con `FLOW_API_KEY` y `FLOW_SECRET_KEY`, la página del pedido ofrece **Pagar en línea** (Flow: tarjetas, Webpay, Servipag y los medios que tengas contratados). Sin ellas sólo está el pago por transferencia. Documentación oficial: https://developers.flow.cl
+
+1. **Cuenta de pruebas:** regístrate en https://sandbox.flow.cl, entra a *Mis datos → Integraciones* y copia tu **API Key** y **Secret Key**.
+2. **Variables en Hostinger:** `FLOW_API_KEY` y `FLOW_SECRET_KEY` (las de pruebas). Deja `FLOW_ENV` sin definir (por defecto es el ambiente de **pruebas**: no se cobra dinero real). `NEXT_PUBLIC_SITE_URL` debe ser la dirección pública **con https** (Flow rechaza `localhost` y `http`; se fija al compilar, así que tras cambiarla hay que redesplegar).
+3. **Probar:** haz un pedido, pulsa **Pagar en línea**, paga en el checkout de pruebas de Flow y vuelve a la tienda: el pedido debe quedar **Pagado**. En `/api/health` (con sesión de admin) `config.flow` debe decir *configurado (ambiente de PRUEBAS)*.
+4. **Producción:** con una cuenta de Flow de producción, define `FLOW_API_KEY`/`FLOW_SECRET_KEY` de producción y `FLOW_ENV=production`, y redespliega.
+
+Cómo funciona (y por qué es seguro):
+- La app crea la orden con `/payment/create` (firmada con HMAC-SHA256; el monto sale siempre del pedido guardado) y lleva al cliente al checkout de Flow.
+- Flow avisa a `/api/webhooks/flow` (POST con `token`) y devuelve al cliente a `/api/flow/return` (acepta GET y POST, porque la documentación no fija cuál usa).
+- En ambos casos la app **consulta a Flow el estado real** (`/payment/getStatus`, llamada firmada servidor a servidor) y sólo marca *Pagado* si está pagada **y el monto, la moneda y el número de pedido coinciden exactamente**. Es idempotente: avisos repetidos no duplican nada. El navegador nunca decide si un pedido está pagado.
+- Cada intento de pago usa un `commerceOrder` distinto (`<n.º de pedido>-<sufijo>`), de modo que reintentar no choca con un intento anterior.
+- Si el cliente paga un pedido que ya estaba cancelado, queda en el log (`[flow] … requiere revisión manual`).
+
+Stripe (abajo) es opcional y no está disponible para cuentas de comercio en Chile según las fuentes consultadas; sólo aparece si defines `STRIPE_SECRET_KEY`.
+
 ## Pagos con Stripe
 
 Con `STRIPE_SECRET_KEY` definida, la página del pedido ofrece **Pagar con tarjeta** (Stripe Checkout alojado). Sin ella sólo está el pago manual (transferencia / WhatsApp, el admin marca "Pagado").

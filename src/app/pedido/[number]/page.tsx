@@ -6,7 +6,8 @@ import { formatMoney } from "@/lib/money";
 import { ORDER_STATUS_LABEL, type OrderStatusValue } from "@/lib/order-status";
 import { paymentProvider } from "@/server/payments";
 import { respondToProof } from "@/server/actions/orders";
-import { startCardPayment } from "@/server/actions/payments";
+import { startCardPayment, startFlowPayment } from "@/server/actions/payments";
+import { flowEnv, isFlowConfigured } from "@/server/flow";
 import { isStripeConfigured } from "@/server/stripe";
 import { WHATSAPP_NUMBER } from "@/lib/config";
 import { decideOrderAccess } from "@/lib/order-access";
@@ -75,20 +76,36 @@ export default async function OrderPage({ params, searchParams }: Props) {
 
       {sp.pago === "ok" && order.status === "PENDING_PAYMENT" && (
         <p className="card border-teal/50 p-4 text-sm" role="status">
-          Recibimos tu pago y lo estamos confirmando. Esta página se actualiza al recargarla en unos segundos.
+          Recibimos tu pago y lo estamos confirmando. Recarga esta página en unos segundos.
         </p>
       )}
       {sp.pago === "cancelado" && order.status === "PENDING_PAYMENT" && (
         <p className="card border-ink p-4 text-sm" role="status">Cancelaste el pago. Puedes intentarlo de nuevo cuando quieras.</p>
       )}
+      {sp.pago === "pendiente" && order.status === "PENDING_PAYMENT" && (
+        <p className="card p-4 text-sm" role="status">Tu pago aún no está confirmado. Si ya pagaste, puede tardar unos minutos: recarga esta página en un rato.</p>
+      )}
+      {sp.pago === "rechazado" && order.status === "PENDING_PAYMENT" && (
+        <p className="err" role="alert">El pago fue rechazado. Puedes intentarlo de nuevo con otro medio de pago.</p>
+      )}
       {sp.pago === "error" && order.status === "PENDING_PAYMENT" && (
-        <p className="err" role="alert">No pudimos iniciar el pago con tarjeta. Intenta de nuevo o paga por transferencia.</p>
+        <p className="err" role="alert">No pudimos iniciar o confirmar el pago en línea. Intenta de nuevo o paga por transferencia.</p>
       )}
 
       {full && order.status === "PENDING_PAYMENT" && (
         <section className="card border-brand/40 p-5">
           <h2 className="font-display font-bold">{pay.title}</h2>
           <p className="mt-1 text-lg font-semibold">Total a pagar: {formatMoney(order.total)}</p>
+          {isFlowConfigured() && (
+            <form action={startFlowPayment} className="mt-3">
+              <input type="hidden" name="orderNumber" value={order.number} />
+              {cred}
+              <button className="btn btn-primary">Pagar en línea (tarjetas, Webpay y más)</button>
+              {flowEnv() === "sandbox" && (
+                <p className="mt-2 text-xs text-muted" role="note">Modo de pruebas de Flow: no se cobra dinero real.</p>
+              )}
+            </form>
+          )}
           {isStripeConfigured() && (
             <form action={startCardPayment} className="mt-3">
               <input type="hidden" name="orderNumber" value={order.number} />
@@ -96,7 +113,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
               <button className="btn btn-primary">Pagar con tarjeta</button>
             </form>
           )}
-          <p className="mt-4 text-sm font-semibold">{isStripeConfigured() ? "O paga por transferencia" : "Instrucciones de pago"}</p>
+          <p className="mt-4 text-sm font-semibold">{isStripeConfigured() || isFlowConfigured() ? "O paga por transferencia" : "Instrucciones de pago"}</p>
           {pay.lines.map((l) => <p key={l} className="mt-1 text-sm text-muted">{l}</p>)}
           {WHATSAPP_NUMBER && (
             <a className="btn btn-ghost mt-3" target="_blank" rel="noopener noreferrer"

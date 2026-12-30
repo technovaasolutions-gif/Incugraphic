@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CONTACT_EMAIL, FACEBOOK_URL, INSTAGRAM_URL, SITE_NAME, WHATSAPP_NUMBER } from "@/lib/config";
 import { isStripeConfigured } from "@/server/stripe";
+import { isFlowConfigured } from "@/server/flow";
 import { FloatingButtons } from "./FloatingButtons";
 import { ChatIcon, FacebookIcon, InstagramIcon, ProofIcon, TruckIcon } from "./Icons";
 
@@ -57,6 +58,7 @@ export function SiteFooter() {
           <div>
             <p className={col}>Medios de pago</p>
             <ul className="mt-4 space-y-2 text-white/80">
+              {isFlowConfigured() && <li>Tarjetas, Webpay y más (vía Flow)</li>}
               {isStripeConfigured() && <li>Tarjeta de crédito y débito</li>}
               <li>Transferencia bancaria</li>
             </ul>

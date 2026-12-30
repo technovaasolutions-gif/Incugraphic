@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { ipFromHeaders } from "@/server/client-ip";
 import { isAdmin } from "@/server/admin-auth";
+import { flowEnv, isFlowConfigured, siteUrlProblem } from "@/server/flow";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,8 @@ export async function GET(req: Request) {
   const config = {
     sessionSecret: !secret ? "falta" : secret.length < 32 ? "demasiado corto (mínimo 32)" : "ok",
     adminPassword: !password ? "falta" : password.length < 12 ? "corta (se recomiendan 16 o más)" : "ok",
-    siteUrl: process.env.NEXT_PUBLIC_SITE_URL ? "ok" : "falta",
+    siteUrl: !process.env.NEXT_PUBLIC_SITE_URL ? "falta" : isFlowConfigured() && siteUrlProblem() ? `PROBLEMA: ${siteUrlProblem()}` : "ok",
+    flow: isFlowConfigured() ? `configurado (${flowEnv() === "sandbox" ? "ambiente de PRUEBAS" : "PRODUCCIÓN"})` : (process.env.FLOW_API_KEY || process.env.FLOW_SECRET_KEY ? "incompleto: faltan FLOW_API_KEY o FLOW_SECRET_KEY" : "no configurado"),
     stripe: process.env.STRIPE_SECRET_KEY ? (process.env.STRIPE_WEBHOOK_SECRET ? "ok" : "falta STRIPE_WEBHOOK_SECRET") : "no configurado (sólo pago manual)",
   };
 

@@ -43,6 +43,8 @@ La tienda usa **MySQL** (incluido en el plan) y un servidor Node.js (`Node.js We
 5. **Datos iniciales:** entra a `/admin` con tu `ADMIN_PASSWORD` y pulsa **Cargar catálogo de ejemplo** (aparece mientras la tienda está vacía; crea categorías, productos, zonas de envío y un cupón). Después edita todo desde **Productos** y **Configuración** (categorías, zonas de envío y cupones). Alternativa por SSH: `npm run db:seed`. El seed sólo crea lo que falta, nunca pisa lo que ya editaste.
 6. **Stripe:** registra el webhook `https://TU-DOMINIO/api/webhooks/stripe` (ver sección siguiente).
 
+**Dominio propio:** conecta el dominio en hPanel y, cuando responda, define `NEXT_PUBLIC_SITE_URL=https://tu-dominio.cl` (con https, sin barra final y **sin** `www`) y **redespliega**: esa variable se fija al compilar y de ella salen el sitemap, `robots.txt`, los metadatos y las direcciones de regreso del pago. `www.tu-dominio.cl` redirige solo (308) al dominio sin `www`. Si cambias de dominio, repite el proceso. Comprobación rápida: `https://tu-dominio.cl/sitemap.xml` debe listar direcciones con tu dominio, no con `hostingersite.com`.
+
 Límites a tener en cuenta del plan: 5 sitios Node.js, memoria y procesos compartidos con el resto del hosting, y las peticiones se cortan a los 120 s. La tienda no usa WebSockets ni procesos en segundo plano. Verifica los números vigentes de tu plan en hPanel.
 
 ### Diagnóstico
